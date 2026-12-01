@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -154,25 +155,33 @@ def test_stamp_document_handles_leading_blanks_empty_fence_and_duplicate_dates()
 def test_stamp_document_and_kdl_add_relationship_implied_characters() -> None:
     """Stamping adds missing relationship-implied characters across KDL styles while preserving comments."""
     # Empty placeholder `characters ""` (e.g. from `ficgen new`) is filled in place; existing date stays intact.
-    placeholderMd = (
-        "# Rain\n\n"
-        + "```metadata\n"
-        + 'characters ""\n'
-        + 'relationships "Elena/Sora" "Sora & Maya"\n'
-        + 'date "2026-08-01"\n'
-        + "```\n\n"
-        + "Prose.\n"
+    placeholderMd = textwrap.dedent(
+        """\
+        # Rain
+
+        ```metadata
+        characters ""
+        relationships "Elena/Sora" "Sora & Maya"
+        date "2026-08-01"
+        ```
+
+        Prose.
+        """,
     )
     updatedMd, changedMd = stampDocumentText(placeholderMd, "2026-11-28")
     assert changedMd is True
-    assert updatedMd == (
-        "# Rain\n\n"
-        + "```metadata\n"
-        + 'characters "Elena" "Sora" "Maya"\n'
-        + 'relationships "Elena/Sora" "Sora & Maya"\n'
-        + 'date "2026-08-01"\n'
-        + "```\n\n"
-        + "Prose.\n"
+    assert updatedMd == textwrap.dedent(
+        """\
+        # Rain
+
+        ```metadata
+        characters "Elena" "Sora" "Maya"
+        relationships "Elena/Sora" "Sora & Maya"
+        date "2026-08-01"
+        ```
+
+        Prose.
+        """,
     )
     # Second pass is idempotent.
     assert stampDocumentText(updatedMd, "2026-11-28") == (updatedMd, False)
@@ -181,20 +190,25 @@ def test_stamp_document_and_kdl_add_relationship_implied_characters() -> None:
     assert stampDocumentText(placeholderMd, "2026-11-28", stampCharacters=False) == (placeholderMd, False)
 
     # Existing characters line preserves explicit casing, trailing comments, and CRLF endings.
-    existingKdl = (
-        'title "Drift"\r\n'
-        + 'characters "Zara" "nadia"  // core cast\r\n'
-        + 'relationships "Nadia/Kira"\r\n'
-        + '// summary ""\r\n'
-    )
+    existingKdl = textwrap.dedent(
+        """\
+        title "Drift"
+        characters "Zara" "nadia"  // core cast
+        relationships "Nadia/Kira"
+        // summary ""
+        """,
+    ).replace("\n", "\r\n")
     updatedKdl, changedKdl = stampKdlText(existingKdl)
     assert changedKdl is True
-    assert updatedKdl == (
-        'title "Drift"\r\n'
-        + 'characters "Zara" "nadia" "Kira"  // core cast\r\n'
-        + 'relationships "Nadia/Kira"\r\n'
-        + '// summary ""\r\n'
-    )
+    expectedKdl = textwrap.dedent(
+        """\
+        title "Drift"
+        characters "Zara" "nadia" "Kira"  // core cast
+        relationships "Nadia/Kira"
+        // summary ""
+        """,
+    ).replace("\n", "\r\n")
+    assert updatedKdl == expectedKdl
 
     # Child block syntax and repeated singular `character` lines keep their formatting style.
     childBlockKdl = 'characters {\n    - "Zara"\n}\nrelationships "Nadia/Kira"\n'
@@ -211,10 +225,12 @@ def test_stamp_document_and_kdl_add_relationship_implied_characters() -> None:
     noCharsKdl = 'title "Solo"\nrelationships "Alice/Bob" "Bob~Carol" "Carol vs Dana" "Dana vs. Eve" "Gen"\n'
     updatedNoChars, changedNoChars = stampKdlText(noCharsKdl)
     assert changedNoChars is True
-    assert updatedNoChars == (
-        'title "Solo"\n'
-        + 'relationships "Alice/Bob" "Bob~Carol" "Carol vs Dana" "Dana vs. Eve" "Gen"\n'
-        + 'characters "Alice" "Bob" "Carol" "Dana" "Eve"\n'
+    assert updatedNoChars == textwrap.dedent(
+        """\
+        title "Solo"
+        relationships "Alice/Bob" "Bob~Carol" "Carol vs Dana" "Dana vs. Eve" "Gen"
+        characters "Alice" "Bob" "Carol" "Dana" "Eve"
+        """,
     )
     assert stampKdlText('title "Gen"\nrelationships "Gen"\n') == ('title "Gen"\nrelationships "Gen"\n', False)
 

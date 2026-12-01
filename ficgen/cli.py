@@ -6,6 +6,7 @@ import argparse
 import contextlib
 import logging
 import sys
+import textwrap
 from pathlib import Path
 
 import ao3fetch
@@ -47,14 +48,16 @@ def _buildArgParser(defaultStories: Path, defaultOutput: Path) -> argparse.Argum
     parser = argparse.ArgumentParser(
         prog="ficgen",
         description="Build a static HTML fiction archive from Markdown story documents.",
-        epilog=(
-            "Subcommands:\n"
-            + "  ficgen [build] [options]        Build the static HTML archive (default)\n"
-            + "  ficgen init [DIR]               Initialize a new archive with site.kdl and example stories\n"
-            + "  ficgen new TITLE [options]      Initialize a new story directory\n"
-            + "  ficgen import SOURCE [options]  Import stories from AO3-compatible archives or EPUBs\n"
-            + "  ficgen stamp [options]          Stamp date and implied characters into KDL metadata blocks"
-        ),
+        epilog=textwrap.dedent(
+            """\
+            Subcommands:
+              ficgen [build] [options]        Build the static HTML archive (default)
+              ficgen init [DIR]               Initialize a new archive with site.kdl and example stories
+              ficgen new TITLE [options]      Initialize a new story directory
+              ficgen import SOURCE [options]  Import stories from AO3-compatible archives or EPUBs
+              ficgen stamp [options]          Stamp date and implied characters into KDL metadata blocks
+            """,
+        ).rstrip("\n"),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     _addStoriesAndConfigArgs(parser, defaultStories)
@@ -350,12 +353,18 @@ def _runInit(argv: t.Sequence[str]) -> int:
     print(f"Initialized a new ficgen archive in {result.siteDir}:")
     for createdPath in result.createdFiles:
         print(f"  {createdPath.relative_to(result.siteDir)}")
-    print("")
-    print("Next steps:")
-    print("  - Edit site.kdl with your archive's title, author, and base URL.")
-    print("  - Run `ficgen build` to create the HTML for the example stories.")
-    print("  - Look at the example source and output, and delete the sources when you're ready.")
-    print('  - Run `ficgen new "Your Story Title"` to start your own new story.')
+    print(
+        textwrap.dedent(
+            """
+            Next steps:
+              - Edit site.kdl with your archive's title, author, and base URL.
+              - Run `ficgen build` to create the HTML for the example stories.
+              - Look at the example source and output, and delete the sources when you're ready.
+              - Run `ficgen new "Your Story Title"` to start your own new story.
+            """,
+        ),
+        end="",
+    )
     return 0
 
 

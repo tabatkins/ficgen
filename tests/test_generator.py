@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import textwrap
 from html.parser import HTMLParser
 from importlib import resources
 from pathlib import Path
@@ -99,28 +100,51 @@ def _createSampleStories(storiesDir: Path) -> Path:
     driftDir = storiesDir / "starlight-drift"
     driftDir.mkdir(parents=True)
     (driftDir / "story.kdl").write_text(
-        'title "Starlight Drift"\n'
-        + 'fandoms "Original Work"\n'
-        + 'categories "F/F"\n'
-        + 'characters "Nadia" "Kira"\n'
-        + 'relationships "Nadia/Kira"\n'
-        + 'tags "Sci-Fi" "Slow Burn"\n'
-        + 'summary "A quiet drift between stations."\n',
+        textwrap.dedent(
+            """\
+            title "Starlight Drift"
+            fandoms "Original Work"
+            categories "F/F"
+            characters "Nadia" "Kira"
+            relationships "Nadia/Kira"
+            tags "Sci-Fi" "Slow Burn"
+            summary "A quiet drift between stations."
+            """,
+        ),
         encoding="utf-8",
     )
     (driftDir / "ch1.md").write_text(
-        "```metadata\n"
-        + "chapter 1\n"
-        + 'date "2026-03-11"\n'
-        + "```\n\n"
-        + "<notes>\nSoundtrack: https://example.com/track1\n</notes>\n\n"
-        + "Docking bay lights hummed.\n\n"
-        + "\\<On my way back now.|\n\n"
-        + "|See you soon.>\n",
+        textwrap.dedent(
+            """\
+            ```metadata
+            chapter 1
+            date "2026-03-11"
+            ```
+
+            <notes>
+            Soundtrack: https://example.com/track1
+            </notes>
+
+            Docking bay lights hummed.
+
+            \\<On my way back now.|
+
+            |See you soon.>
+            """,
+        ),
         encoding="utf-8",
     )
     (driftDir / "ch2.md").write_text(
-        "```metadata\n" + "chapter 2\n" + "published false\n" + "```\n\n" + "|Did you make it back safe?>\n",
+        textwrap.dedent(
+            """\
+            ```metadata
+            chapter 2
+            published false
+            ```
+
+            |Did you make it back safe?>
+            """,
+        ),
         encoding="utf-8",
     )
 
@@ -128,16 +152,26 @@ def _createSampleStories(storiesDir: Path) -> Path:
     rainDir = storiesDir / "midnight-rain"
     rainDir.mkdir(parents=True)
     (rainDir / "index.md").write_text(
-        "# Midnight Rain\n\n"
-        + "```metadata\n"
-        + 'fandoms "Original Work"\n'
-        + 'categories "F/F"\n'
-        + 'tags "Rain" "Yearning"\n'
-        + 'date "2026-08-02"\n'
-        + "```\n\n"
-        + "<endnotes>\nPlaylist: https://example.com/rain\n</endnotes>\n\n"
-        + '"During all the quiet hours--"\n\n'
-        + '"...We never finished that song."\n',
+        textwrap.dedent(
+            """\
+            # Midnight Rain
+
+            ```metadata
+            fandoms "Original Work"
+            categories "F/F"
+            tags "Rain" "Yearning"
+            date "2026-08-02"
+            ```
+
+            <endnotes>
+            Playlist: https://example.com/rain
+            </endnotes>
+
+            "During all the quiet hours--"
+
+            "...We never finished that song."
+            """,
+        ),
         encoding="utf-8",
     )
 
@@ -145,14 +179,20 @@ def _createSampleStories(storiesDir: Path) -> Path:
     lanternDir = storiesDir / "paper-lanterns"
     lanternDir.mkdir(parents=True)
     (lanternDir / "index.md").write_text(
-        "# Paper Lanterns\n\n"
-        + "```metadata\n"
-        + 'fandoms "Original Work"\n'
-        + 'categories "F/F"\n'
-        + 'tags "Festival"\n'
-        + 'date "2026-06-15"\n'
-        + "```\n\n"
-        + "Warm paper glowed along the river.\n",
+        textwrap.dedent(
+            """\
+            # Paper Lanterns
+
+            ```metadata
+            fandoms "Original Work"
+            categories "F/F"
+            tags "Festival"
+            date "2026-06-15"
+            ```
+
+            Warm paper glowed along the river.
+            """,
+        ),
         encoding="utf-8",
     )
 
@@ -550,7 +590,13 @@ def test_site_kdl_font_presets_and_custom_stacks(tmp_path: Path) -> None:
     # Top-level flat nodes with preset names (including case/space/prefix normalization).
     cfgPath = tmp_path / "site.kdl"
     cfgPath.write_text(
-        'font-serif "Transitional"\n' + 'font-sans "humanist"\n' + 'font-mono "--font-mono-slab-serif"\n',
+        textwrap.dedent(
+            """\
+            font-serif "Transitional"
+            font-sans "humanist"
+            font-mono "--font-mono-slab-serif"
+            """,
+        ),
         encoding="utf-8",
     )
     outPresets = tmp_path / "out-presets"
@@ -562,11 +608,15 @@ def test_site_kdl_font_presets_and_custom_stacks(tmp_path: Path) -> None:
 
     # Nested `fonts { ... }` block with custom CSS stacks and multi-arg stacks (including preset fallback).
     cfgPath.write_text(
-        "fonts {\n"
-        + "    serif \"'Literata', Georgia, serif\"\n"
-        + '    sans "Atkinson Hyperlegible" "system-ui"\n'
-        + '    mono "JetBrains Mono" "Fira Code" "monospace"\n'
-        + "}\n",
+        textwrap.dedent(
+            """\
+            fonts {
+                serif "'Literata', Georgia, serif"
+                sans "Atkinson Hyperlegible" "system-ui"
+                mono "JetBrains Mono" "Fira Code" "monospace"
+            }
+            """,
+        ),
         encoding="utf-8",
     )
     outCustom = tmp_path / "out-custom"
@@ -601,9 +651,13 @@ def test_custom_font_stack_appends_generic_fallback_and_validates_position(
 
     # Custom stacks without a generic fallback get the slot's generic fallback appended.
     cfgPath.write_text(
-        "font-serif \"'Literata', Georgia\"\n"
-        + 'font-sans "Atkinson Hyperlegible" "Inter"\n'
-        + 'font-mono "JetBrains Mono"\n',
+        textwrap.dedent(
+            """\
+            font-serif "'Literata', Georgia"
+            font-sans "Atkinson Hyperlegible" "Inter"
+            font-mono "JetBrains Mono"
+            """,
+        ),
         encoding="utf-8",
     )
     outDir = tmp_path / "out-fallback"
@@ -653,9 +707,16 @@ def test_custom_css_auto_discovery_append_replace_and_errors(
     siteDir = tmp_path / "site"
     _createSampleStories(siteDir / "_stories")
     (siteDir / "site.css").write_text(
-        '@import url("https://example.com/custom-font.css");\n'
-        + '@import "https://example.com/reset.css" layer(reset) screen;\n\n'
-        + ":root {\n  --accent: rebeccapurple;\n}\n",
+        textwrap.dedent(
+            """\
+            @import url("https://example.com/custom-font.css");
+            @import "https://example.com/reset.css" layer(reset) screen;
+
+            :root {
+              --accent: rebeccapurple;
+            }
+            """,
+        ),
         encoding="utf-8",
     )
 
@@ -730,17 +791,34 @@ def test_work_skins_and_chapter_css_layers_imports_inline_and_scope(tmp_path: Pa
     oneShot = storiesDir / "neon-rain"
     oneShot.mkdir(parents=True)
     (oneShot / "work.css").write_text(
-        '@import "https://example.com/work-a.css";\n\n' + "p {\n  color: cyan;\n}\n",
+        textwrap.dedent(
+            """\
+            @import "https://example.com/work-a.css";
+
+            p {
+              color: cyan;
+            }
+            """,
+        ),
         encoding="utf-8",
     )
     (oneShot / "index.md").write_text(
-        "# Neon Rain\n\n"
-        + '```metadata\ndate "2026-10-01"\n```\n\n'
-        + "```css\n"
-        + '@import "https://example.com/work-b.css" screen;\n'
-        + "em { color: magenta; }\n"
-        + "```\n\n"
-        + "Rain fell on neon glass.\n",
+        textwrap.dedent(
+            """\
+            # Neon Rain
+
+            ```metadata
+            date "2026-10-01"
+            ```
+
+            ```css
+            @import "https://example.com/work-b.css" screen;
+            em { color: magenta; }
+            ```
+
+            Rain fell on neon glass.
+            """,
+        ),
         encoding="utf-8",
     )
 
@@ -749,25 +827,53 @@ def test_work_skins_and_chapter_css_layers_imports_inline_and_scope(tmp_path: Pa
     multi.mkdir(parents=True)
     (multi / "story.kdl").write_text('title "Layered Saga"\n', encoding="utf-8")
     (multi / "work.css").write_text(
-        '@import "https://example.com/saga-work.css";\n' + "h1 { letter-spacing: 0.08em; }\n",
+        textwrap.dedent(
+            """\
+            @import "https://example.com/saga-work.css";
+            h1 { letter-spacing: 0.08em; }
+            """,
+        ),
         encoding="utf-8",
     )
     (multi / "ch1.css").write_text(
-        '@import "https://example.com/ch1-ext.css" supports(display: grid);\n' + ".special { font-weight: 700; }\n",
+        textwrap.dedent(
+            """\
+            @import "https://example.com/ch1-ext.css" supports(display: grid);
+            .special { font-weight: 700; }
+            """,
+        ),
         encoding="utf-8",
     )
     (multi / "ch1.md").write_text(
-        '```metadata\nchapter 1\ndate "2026-10-02"\n```\n\n'
-        + "```css\n"
-        + '@import "https://example.com/ch1-inline.css";\n'
-        + "blockquote { border-color: gold; }\n"
-        + "```\n\n"
-        + "Chapter one words.\n",
+        textwrap.dedent(
+            """\
+            ```metadata
+            chapter 1
+            date "2026-10-02"
+            ```
+
+            ```css
+            @import "https://example.com/ch1-inline.css";
+            blockquote { border-color: gold; }
+            ```
+
+            Chapter one words.
+            """,
+        ),
         encoding="utf-8",
     )
     (multi / "epilogue.css").write_text("p { font-style: italic; }\n", encoding="utf-8")
     (multi / "epilogue.md").write_text(
-        '```metadata\nchapter 2\ndate "2026-10-03"\n```\n\n' + "Chapter two words.\n",
+        textwrap.dedent(
+            """\
+            ```metadata
+            chapter 2
+            date "2026-10-03"
+            ```
+
+            Chapter two words.
+            """,
+        ),
         encoding="utf-8",
     )
 
@@ -834,10 +940,12 @@ def test_css_scanners_handle_comments_at_keyword_boundaries_and_layer_overrides(
     packagedCss = resources.files("ficgen").joinpath("static/style.css").read_text(encoding="utf-8")
     assert "!important" not in packagedCss
 
-    customCss = (
-        '@import /* note; with semicolon */ "https://example.com/a.css";\n'
-        + "@import-custom foo;\n"
-        + "body { color: navy; }\n"
+    customCss = textwrap.dedent(
+        """\
+        @import /* note; with semicolon */ "https://example.com/a.css";
+        @import-custom foo;
+        body { color: navy; }
+        """,
     )
     rendered = buildSiteStylesheet(
         packagedCss,
@@ -870,10 +978,23 @@ def test_nsfw_gating_noscript_warnings_and_site_kdl_display_toggle(
     oneShot = storiesDir / "after-dark"
     oneShot.mkdir(parents=True)
     (oneShot / "index.md").write_text(
-        "# After Dark\n\n"
-        + '```metadata\nfandoms "Original Work"\nnsfw "Explicit content"\ndate "2026-10-01"\n```\n\n'
-        + "<summary>\nSafe public summary.\n</summary>\n\n"
-        + "Spicy one-shot prose.\n",
+        textwrap.dedent(
+            """\
+            # After Dark
+
+            ```metadata
+            fandoms "Original Work"
+            nsfw "Explicit content"
+            date "2026-10-01"
+            ```
+
+            <summary>
+            Safe public summary.
+            </summary>
+
+            Spicy one-shot prose.
+            """,
+        ),
         encoding="utf-8",
     )
 
@@ -882,8 +1003,22 @@ def test_nsfw_gating_noscript_warnings_and_site_kdl_display_toggle(
     mixed.mkdir(parents=True)
     (mixed / "story.kdl").write_text('title "Day and Night"\nfandoms "Original Work"\n', encoding="utf-8")
     (mixed / "ch1.md").write_text(
-        '# Morning\n\n```metadata\nchapter 1\ndate "2026-10-02"\n```\n\n'
-        + "Safe opening.\n\n<nsfw>\nBrief spicy scene.\n</nsfw>\n",
+        textwrap.dedent(
+            """\
+            # Morning
+
+            ```metadata
+            chapter 1
+            date "2026-10-02"
+            ```
+
+            Safe opening.
+
+            <nsfw>
+            Brief spicy scene.
+            </nsfw>
+            """,
+        ),
         encoding="utf-8",
     )
     (mixed / "ch2.md").write_text(
@@ -1014,13 +1149,19 @@ def test_relationship_implied_characters_render_everywhere(tmp_path: Path) -> No
     storyDir = storiesDir / "orbit"
     storyDir.mkdir(parents=True)
     (storyDir / "index.md").write_text(
-        "# Orbit\n\n"
-        + "```metadata\n"
-        + 'fandoms "Original Work"\n'
-        + 'relationships "Nadia/Kira" "Kira & Echo" "Echo~Sol" "Sol vs. Vex"\n'
-        + 'date "2026-10-10"\n'
-        + "```\n\n"
-        + "Stars drifted past the viewport.\n",
+        textwrap.dedent(
+            """\
+            # Orbit
+
+            ```metadata
+            fandoms "Original Work"
+            relationships "Nadia/Kira" "Kira & Echo" "Echo~Sol" "Sol vs. Vex"
+            date "2026-10-10"
+            ```
+
+            Stars drifted past the viewport.
+            """,
+        ),
         encoding="utf-8",
     )
 

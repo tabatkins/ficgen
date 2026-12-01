@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import textwrap
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -20,17 +21,6 @@ from .models import (
 from .stamper import defaultTodayDate, validateDateString
 
 _SAFE_SLUG_RE: t.Final[re.Pattern[str]] = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-_EXAMPLE_CHAPTER_COMMENTED_META: t.Final[str] = (
-    "// published false\n"
-    + '// summary "Optional chapter summary (or use a <summary> block)."\n'
-    + '// notes "Optional chapter top notes (or use a <notes> block)."\n'
-    + '// endnotes "Optional chapter end notes (or use an <endnotes> block)."\n'
-    + '// fandoms "Chapter-Specific Fandom"\n'
-    + '// categories "Gen"\n'
-    + '// characters "Extra Character"\n'
-    + '// relationships "Extra Character/Another Character"\n'
-    + '// tags "Chapter-Specific Tag"\n'
-)
 
 
 @dataclass(slots=True)
@@ -193,123 +183,132 @@ def initStory(options: InitOptions) -> InitResult:
 
 def _buildDefaultSiteKdl() -> str:
     """Build a starter site.kdl with sensible defaults and commented optional settings."""
-    return (
-        'title "My Fiction Archive"\n'
-        + 'subtitle "Original fiction and fanworks."\n'
-        + 'author "Your Name"\n'
-        + 'base-url "https://example.com/"\n'
-        + f'// stories "{DEFAULT_STORIES_DIR_NAME}"\n'
-        + "// include-drafts false\n"
-        + "// local-browsing true\n"
-        + "// hide-nsfw true  // hide NSFW works/chapters/sections behind a confirmation dialog (or false to show normally)\n"
-        + "// import-nsfw {\n"
-        + '//     ratings "Explicit" "Mature" "Not Rated"\n'
-        + '//     warnings "Rape/Non-Con" "Underage Sex" "Graphic Depictions Of Violence"\n'
-        + "//     tags true\n"
-        + "//     chapters true\n"
-        + "// }\n"
-        + f'// font-serif "{DEFAULT_SERIF_FONT}"    // presets: old-style, transitional, slab-serif, antique, didone (or custom CSS font stack)\n'
-        + f'// font-sans "{DEFAULT_SANS_FONT}"  // presets: neogrotesque, system-ui, humanist, geometric-humanist, classical-humanist, industrial, rounded-sans, handwritten\n'
-        + f'// font-mono "{DEFAULT_MONO_FONT}"     // presets: mono-code, mono-slab-serif (or custom CSS font stack)\n'
-        + f'// css "{DEFAULT_CUSTOM_CSS_NAME}" mode="append"  // optional custom CSS (auto-loaded if {DEFAULT_CUSTOM_CSS_NAME} exists); mode: "append" or "replace"\n'
+    return textwrap.dedent(
+        f"""\
+        title "My Fiction Archive"
+        subtitle "Original fiction and fanworks."
+        author "Your Name"
+        base-url "https://example.com/"
+        // stories "{DEFAULT_STORIES_DIR_NAME}"
+        // include-drafts false
+        // local-browsing true
+        // hide-nsfw true  // hide NSFW works/chapters/sections behind a confirmation dialog (or false to show normally)
+        // import-nsfw {{
+        //     ratings "Explicit" "Mature" "Not Rated"
+        //     warnings "Rape/Non-Con" "Underage Sex" "Graphic Depictions Of Violence"
+        //     tags true
+        //     chapters true
+        // }}
+        // font-serif "{DEFAULT_SERIF_FONT}"    // presets: old-style, transitional, slab-serif, antique, didone (or custom CSS font stack)
+        // font-sans "{DEFAULT_SANS_FONT}"  // presets: neogrotesque, system-ui, humanist, geometric-humanist, classical-humanist, industrial, rounded-sans, handwritten
+        // font-mono "{DEFAULT_MONO_FONT}"     // presets: mono-code, mono-slab-serif (or custom CSS font stack)
+        // css "{DEFAULT_CUSTOM_CSS_NAME}" mode="append"  // optional custom CSS (auto-loaded if {DEFAULT_CUSTOM_CSS_NAME} exists); mode: "append" or "replace"
+        """,
     )
 
 
 def _buildExampleOneShotMd(todayDate: str) -> str:
     """Build an example single-document story with Lorem Ipsum prose and commented optional metadata."""
     dateLit = formatKdlString(todayDate)
-    return (
-        "# Example One-Shot\n\n"
-        + "```metadata\n"
-        + 'fandoms "Original Work"\n'
-        + 'categories "Gen"\n'
-        + 'characters "Character A" "Character B"\n'
-        + 'relationships "Character A & Character B"\n'
-        + 'tags "Example" "One-Shot"\n'
-        + f"date {dateLit}\n"
-        + '// title "Example One-Shot"\n'
-        + '// author "Your Name"\n'
-        + '// rating "General Audiences"\n'
-        + '// warnings "No Archive Warnings Apply"\n'
-        + '// summary "Optional inline summary (or use a <summary> block below)."\n'
-        + '// notes "Optional top notes (or use a <notes> block below)."\n'
-        + '// endnotes "Optional end notes (or use an <endnotes> block below)."\n'
-        + f"// updated {dateLit}\n"
-        + "// published false\n"
-        + "// nsfw false\n"
-        + "// complete true\n"
-        + "```\n\n"
-        + "<summary>\n"
-        + "Lorem ipsum dolor sit amet, consectetur adipiscing elit. "
-        + "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n"
-        + "</summary>\n\n"
-        + "<notes>\n"
-        + "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut "
-        + "aliquip ex ea commodo consequat.\n"
-        + "</notes>\n\n"
-        + "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor "
-        + "incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud "
-        + "exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\n"
-        + "|Lorem ipsum?>\n\n"
-        + "<Dolor!|\n\n"
-        + "|sit amet...>\n\n"
-        + "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu "
-        + "fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in "
-        + "culpa qui officia deserunt mollit anim id est laborum.\n\n"
-        + "---\n\n"
-        + "Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, "
-        + "turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis "
-        + "sollicitudin mauris.\n"
+    return textwrap.dedent(
+        f"""\
+        # Example One-Shot
+
+        ```metadata
+        fandoms "Original Work"
+        categories "Gen"
+        characters "Character A" "Character B"
+        relationships "Character A & Character B"
+        tags "Example" "One-Shot"
+        date {dateLit}
+        // title "Example One-Shot"
+        // author "Your Name"
+        // rating "General Audiences"
+        // warnings "No Archive Warnings Apply"
+        // summary "Optional inline summary (or use a <summary> block below)."
+        // notes "Optional top notes (or use a <notes> block below)."
+        // endnotes "Optional end notes (or use an <endnotes> block below)."
+        // updated {dateLit}
+        // published false
+        // nsfw false
+        // complete true
+        ```
+
+        <summary>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+        </summary>
+
+        <notes>
+        Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+        </notes>
+
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+
+        |Lorem ipsum?>
+
+        <Dolor!|
+
+        |sit amet...>
+
+        Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+
+        ---
+
+        Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.
+        """,
     )
 
 
 def _buildExampleMultiStoryKdl(todayDate: str) -> str:
     """Build an example multi-chapter story.kdl with defaults and commented optional metadata."""
     dateLit = formatKdlString(todayDate)
-    return (
-        'title "Example Multi-Chapter Story"\n'
-        + 'fandoms "Original Work"\n'
-        + 'categories "F/F"\n'
-        + 'characters "Character C" "Character D"\n'
-        + 'relationships "Character C/Character D"\n'
-        + 'tags "Example" "Multi-Chapter"\n'
-        + 'summary "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero."\n'
-        + '// author "Your Name"\n'
-        + '// rating "Teen And Up Audiences"\n'
-        + '// warnings "No Archive Warnings Apply"\n'
-        + '// notes "Optional work-level top notes."\n'
-        + '// endnotes "Optional work-level end notes."\n'
-        + f"// date {dateLit}\n"
-        + f"// updated {dateLit}\n"
-        + "// published false\n"
-        + "// nsfw false\n"
-        + "// complete false\n"
-        + "// planned-chapters 3\n"
+    return textwrap.dedent(
+        f"""\
+        title "Example Multi-Chapter Story"
+        fandoms "Original Work"
+        categories "F/F"
+        characters "Character C" "Character D"
+        relationships "Character C/Character D"
+        tags "Example" "Multi-Chapter"
+        summary "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero."
+        // author "Your Name"
+        // rating "Teen And Up Audiences"
+        // warnings "No Archive Warnings Apply"
+        // notes "Optional work-level top notes."
+        // endnotes "Optional work-level end notes."
+        // date {dateLit}
+        // updated {dateLit}
+        // published false
+        // nsfw false
+        // complete false
+        // planned-chapters 3
+        """,
     )
 
 
 def _buildExampleNsfwStoryKdl(todayDate: str) -> str:
     """Build an example multi-chapter story.kdl showcasing chapter- and section-level NSFW gating."""
     dateLit = formatKdlString(todayDate)
-    return (
-        'title "Example NSFW Story"\n'
-        + 'fandoms "Original Work"\n'
-        + 'categories "Gen"\n'
-        + 'characters "Character E" "Character F"\n'
-        + 'tags "Example" "NSFW"\n'
-        + 'summary "Demonstrates inline <nsfw> blocks in Chapter 1 and a full NSFW chapter in Chapter 2 '
-        + '(all prose is placeholder Lorem Ipsum)."\n'
-        + '// author "Your Name"\n'
-        + '// rating "Mature"\n'
-        + '// warnings "No Archive Warnings Apply"\n'
-        + '// notes "Optional work-level top notes."\n'
-        + '// endnotes "Optional work-level end notes."\n'
-        + f"// date {dateLit}\n"
-        + f"// updated {dateLit}\n"
-        + "// published false\n"
-        + "// nsfw true  // uncomment to mark the entire work as NSFW\n"
-        + "// complete true\n"
-        + "// planned-chapters 2\n"
+    return textwrap.dedent(
+        f"""\
+        title "Example NSFW Story"
+        fandoms "Original Work"
+        categories "Gen"
+        characters "Character E" "Character F"
+        tags "Example" "NSFW"
+        summary "Demonstrates inline <nsfw> blocks in Chapter 1 and a full NSFW chapter in Chapter 2 (all prose is placeholder Lorem Ipsum)."
+        // author "Your Name"
+        // rating "Mature"
+        // warnings "No Archive Warnings Apply"
+        // notes "Optional work-level top notes."
+        // endnotes "Optional work-level end notes."
+        // date {dateLit}
+        // updated {dateLit}
+        // published false
+        // nsfw true  // uncomment to mark the entire work as NSFW
+        // complete true
+        // planned-chapters 2
+        """,
     )
 
 
@@ -325,19 +324,29 @@ def _buildExampleChapterMd(
     """Build an example multi-chapter Markdown file with commented optional metadata."""
     dateLit = formatKdlString(todayDate)
     titleLit = formatKdlString(title)
-    nsfwLine = "nsfw true\n" if nsfw else "// nsfw false\n"
-    return (
-        f"# {title}\n\n"
-        + "```metadata\n"
-        + f"chapter {chapterNum}\n"
-        + f"date {dateLit}\n"
-        + nsfwLine
-        + f"// title {titleLit}\n"
-        + _EXAMPLE_CHAPTER_COMMENTED_META
-        + "```\n\n"
-        + f"{noteBlock}\n\n"
-        + f"{prose}\n"
+    nsfwLine = "nsfw true" if nsfw else "// nsfw false"
+    header = textwrap.dedent(
+        f"""\
+        # {title}
+
+        ```metadata
+        chapter {chapterNum}
+        date {dateLit}
+        {nsfwLine}
+        // title {titleLit}
+        // published false
+        // summary "Optional chapter summary (or use a <summary> block)."
+        // notes "Optional chapter top notes (or use a <notes> block)."
+        // endnotes "Optional chapter end notes (or use an <endnotes> block)."
+        // fandoms "Chapter-Specific Fandom"
+        // categories "Gen"
+        // characters "Extra Character"
+        // relationships "Extra Character/Another Character"
+        // tags "Chapter-Specific Tag"
+        ```
+        """,
     )
+    return f"{header}\n{noteBlock.strip()}\n\n{prose.strip()}\n"
 
 
 def initSite(targetDir: Path) -> SiteInitResult:
@@ -378,17 +387,19 @@ def initSite(targetDir: Path) -> SiteInitResult:
             1,
             "Lorem Ipsum",
             todayDate,
-            noteBlock=(
-                "<notes>\n"
-                + "Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet.\n"
-                + "</notes>"
+            noteBlock=textwrap.dedent(
+                """\
+                <notes>
+                Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet.
+                </notes>
+                """,
             ),
-            prose=(
-                "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. "
-                + "Praesent libero. Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh "
-                + "elementum imperdiet.\n\n"
-                + "Duis sagittis ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. "
-                + "Mauris massa. Vestibulum lacinia arcu eget nulla."
+            prose=textwrap.dedent(
+                """\
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet.
+
+                Duis sagittis ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum lacinia arcu eget nulla.
+                """,
             ),
         ),
         encoding="utf-8",
@@ -401,16 +412,19 @@ def initSite(targetDir: Path) -> SiteInitResult:
             2,
             "Dolor Sit Amet",
             todayDate,
-            noteBlock=(
-                "<endnotes>\n"
-                + "Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos.\n"
-                + "</endnotes>"
+            noteBlock=textwrap.dedent(
+                """\
+                <endnotes>
+                Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos.
+                </endnotes>
+                """,
             ),
-            prose=(
-                "Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos "
-                + "himenaeos. Curabitur sodales ligula in libero. Sed dignissim lacinia nunc.\n\n"
-                + "Curabitur tortor. Pellentesque nibh. Aenean quam. In scelerisque sem at dolor. "
-                + "Maecenas mattis. Sed convallis tristique sem."
+            prose=textwrap.dedent(
+                """\
+                Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Curabitur sodales ligula in libero. Sed dignissim lacinia nunc.
+
+                Curabitur tortor. Pellentesque nibh. Aenean quam. In scelerisque sem at dolor. Maecenas mattis. Sed convallis tristique sem.
+                """,
             ),
         ),
         encoding="utf-8",
@@ -429,25 +443,29 @@ def initSite(targetDir: Path) -> SiteInitResult:
             1,
             "Inline NSFW Sections",
             todayDate,
-            noteBlock=(
-                "<notes>\n"
-                + "This chapter is SFW overall, with two placeholder `<nsfw>` sections inside the prose.\n"
-                + "</notes>"
+            noteBlock=textwrap.dedent(
+                """\
+                <notes>
+                This chapter is SFW overall, with two placeholder `<nsfw>` sections inside the prose.
+                </notes>
+                """,
             ),
-            prose=(
-                "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. "
-                + "Praesent libero. Sed cursus ante dapibus diam.\n\n"
-                + "<nsfw>\n"
-                + "Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis ipsum. "
-                + "Praesent mauris. Fusce nec tellus sed augue semper porta.\n"
-                + "</nsfw>\n\n"
-                + "Mauris massa. Vestibulum lacinia arcu eget nulla. Class aptent taciti sociosqu "
-                + "ad litora torquent per conubia nostra.\n\n"
-                + '<nsfw reason="Example content warning">\n'
-                + "Curabitur sodales ligula in libero. Sed dignissim lacinia nunc. "
-                + "Curabitur tortor. Pellentesque nibh.\n"
-                + "</nsfw>\n\n"
-                + "Aenean quam. In scelerisque sem at dolor. Maecenas mattis. Sed convallis tristique sem."
+            prose=textwrap.dedent(
+                """\
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus ante dapibus diam.
+
+                <nsfw>
+                Sed nisi. Nulla quis sem at nibh elementum imperdiet. Duis sagittis ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta.
+                </nsfw>
+
+                Mauris massa. Vestibulum lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra.
+
+                <nsfw reason="Example content warning">
+                Curabitur sodales ligula in libero. Sed dignissim lacinia nunc. Curabitur tortor. Pellentesque nibh.
+                </nsfw>
+
+                Aenean quam. In scelerisque sem at dolor. Maecenas mattis. Sed convallis tristique sem.
+                """,
             ),
         ),
         encoding="utf-8",
@@ -461,14 +479,19 @@ def initSite(targetDir: Path) -> SiteInitResult:
             "Full NSFW Chapter",
             todayDate,
             nsfw=True,
-            noteBlock=(
-                "<notes>\n" + "This entire chapter is marked `nsfw true` in its KDL metadata block.\n" + "</notes>"
+            noteBlock=textwrap.dedent(
+                """\
+                <notes>
+                This entire chapter is marked `nsfw true` in its KDL metadata block.
+                </notes>
+                """,
             ),
-            prose=(
-                "Proin ut ligula vel nunc egestas porttitor. Morbi lectus risus, iaculis vel, "
-                + "suscipit quis, luctus non, massa. Fusce ac turpis quis ligula lacinia aliquet.\n\n"
-                + "Mauris ipsum. Nulla metus metus, ullamcorper vel, tincidunt sed, euismod in, nibh. "
-                + "Quisque volutpat condimentum velit."
+            prose=textwrap.dedent(
+                """\
+                Proin ut ligula vel nunc egestas porttitor. Morbi lectus risus, iaculis vel, suscipit quis, luctus non, massa. Fusce ac turpis quis ligula lacinia aliquet.
+
+                Mauris ipsum. Nulla metus metus, ullamcorper vel, tincidunt sed, euismod in, nibh. Quisque volutpat condimentum velit.
+                """,
             ),
         ),
         encoding="utf-8",

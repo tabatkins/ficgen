@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -13,19 +14,29 @@ from ficgen.parser import StoryParseError, extractRelationshipCharacters, loadAr
 
 def test_parse_document_extracts_title_kdl_metadata_and_notes() -> None:
     """KDL metadata fences, heading titles, and note blocks are extracted from body text."""
-    raw = (
-        "# Sample Story\n\n"
-        + "```metadata\n"
-        + 'fandoms "Fandom A" "Fandom B"\n'
-        + 'categories "F/F"\n'
-        + "tags {\n"
-        + '    - "angst"\n'
-        + '    - "fluff"\n'
-        + "}\n"
-        + "```\n\n"
-        + "<notes>\nTop note with https://example.com\n</notes>\n\n"
-        + "<endnotes>\nBottom note.\n</endnotes>\n\n"
-        + "Body paragraph one.\n"
+    raw = textwrap.dedent(
+        """\
+        # Sample Story
+
+        ```metadata
+        fandoms "Fandom A" "Fandom B"
+        categories "F/F"
+        tags {
+            - "angst"
+            - "fluff"
+        }
+        ```
+
+        <notes>
+        Top note with https://example.com
+        </notes>
+
+        <endnotes>
+        Bottom note.
+        </endnotes>
+
+        Body paragraph one.
+        """,
     )
     doc = parseMarkdownDocument(raw)
     assert doc.title == "Sample Story"
@@ -38,16 +49,21 @@ def test_parse_document_extracts_title_kdl_metadata_and_notes() -> None:
 
 def test_parse_document_supports_leading_kdl_fence_and_typed_dates() -> None:
     """Leading ```kdl fences work as metadata while mid-prose ```kdl fences stay prose."""
-    raw = (
-        "# Typed Demo\n\n"
-        + "```kdl\n"
-        + 'author "Writer"\n'
-        + 'date (date)"2026-04-05"\n'
-        + "```\n\n"
-        + "Prose before example.\n\n"
-        + "```kdl\n"
-        + 'example-node "not metadata"\n'
-        + "```\n"
+    raw = textwrap.dedent(
+        """\
+        # Typed Demo
+
+        ```kdl
+        author "Writer"
+        date (date)"2026-04-05"
+        ```
+
+        Prose before example.
+
+        ```kdl
+        example-node "not metadata"
+        ```
+        """,
     )
     doc = parseMarkdownDocument(raw)
     assert getStringField(doc.metadata, "author") == "Writer"
@@ -64,16 +80,24 @@ def test_parse_document_ignores_tags_inside_code_fence() -> None:
 
 def test_parse_document_extracts_inline_css_blocks() -> None:
     """Inline ```css fences are extracted into cssBlocks and stripped from story prose."""
-    raw = (
-        "# Styled Story\n\n"
-        + '```metadata\ntags "work-skin"\n```\n\n'
-        + "```css\n"
-        + "p { color: navy; }\n"
-        + "```\n\n"
-        + "Prose paragraph.\n\n"
-        + "```css\n"
-        + "em { letter-spacing: 0.05em; }\n"
-        + "```\n"
+    raw = textwrap.dedent(
+        """\
+        # Styled Story
+
+        ```metadata
+        tags "work-skin"
+        ```
+
+        ```css
+        p { color: navy; }
+        ```
+
+        Prose paragraph.
+
+        ```css
+        em { letter-spacing: 0.05em; }
+        ```
+        """,
     )
     doc = parseMarkdownDocument(raw)
     assert doc.cssBlocks == ("p { color: navy; }", "em { letter-spacing: 0.05em; }")
@@ -85,11 +109,15 @@ def test_load_archive_with_story_kdl_and_draft_filtering(tmp_path: Path) -> None
     multiDir = tmp_path / "multi"
     multiDir.mkdir()
     (multiDir / "story.kdl").write_text(
-        'title "Multi Story"\n'
-        + 'fandoms "Alpha"\n'
-        + 'categories "F/F"\n'
-        + 'tags "slow burn"\n'
-        + 'summary "Work-level summary."\n',
+        textwrap.dedent(
+            """\
+            title "Multi Story"
+            fandoms "Alpha"
+            categories "F/F"
+            tags "slow burn"
+            summary "Work-level summary."
+            """,
+        ),
         encoding="utf-8",
     )
     (multiDir / "ch1.md").write_text(
@@ -189,18 +217,24 @@ def test_parse_document_handles_empty_metadata_and_nested_example_fences() -> No
     assert doc.title == "Empty Meta"
     assert doc.bodyMd == "Prose after empty fence."
 
-    nestedExample = (
-        "# Docs Example\n\n"
-        + "````markdown\n"
-        + "```metadata\n"
-        + 'tags "not-a-tag"\n'
-        + "```\n\n"
-        + "```css\n"
-        + "p { color: red; }\n"
-        + "```\n\n"
-        + "<endnotes>Not an endnote.</endnotes>\n"
-        + "````\n\n"
-        + "Actual story prose.\n"
+    nestedExample = textwrap.dedent(
+        """\
+        # Docs Example
+
+        ````markdown
+        ```metadata
+        tags "not-a-tag"
+        ```
+
+        ```css
+        p { color: red; }
+        ```
+
+        <endnotes>Not an endnote.</endnotes>
+        ````
+
+        Actual story prose.
+        """,
     )
     exampleDoc = parseMarkdownDocument(nestedExample)
     assert not getListField(exampleDoc.metadata, "tags")
@@ -344,32 +378,49 @@ def test_relationship_tags_imply_character_tags(tmp_path: Path) -> None:
     oneShot = tmp_path / "ships-only"
     oneShot.mkdir()
     (oneShot / "index.md").write_text(
-        "# Ships Only\n\n"
-        + "```metadata\n"
-        + 'relationships "Elena/Sora" "Sora & Maya" "Alice/Bob/Carol" "Gen"\n'
-        + 'date "2026-10-01"\n'
-        + "```\n\n"
-        + "Body.\n",
+        textwrap.dedent(
+            """\
+            # Ships Only
+
+            ```metadata
+            relationships "Elena/Sora" "Sora & Maya" "Alice/Bob/Carol" "Gen"
+            date "2026-10-01"
+            ```
+
+            Body.
+            """,
+        ),
         encoding="utf-8",
     )
 
     explicit = tmp_path / "explicit-casing"
     explicit.mkdir()
     (explicit / "index.md").write_text(
-        "# Explicit Casing\n\n"
-        + "```metadata\n"
-        + 'characters "Zara" "elena"\n'
-        + 'relationships "Elena/Nadia"\n'
-        + 'date "2026-10-02"\n'
-        + "```\n\n"
-        + "Body.\n",
+        textwrap.dedent(
+            """\
+            # Explicit Casing
+
+            ```metadata
+            characters "Zara" "elena"
+            relationships "Elena/Nadia"
+            date "2026-10-02"
+            ```
+
+            Body.
+            """,
+        ),
         encoding="utf-8",
     )
 
     multi = tmp_path / "multi-ships"
     multi.mkdir()
     (multi / "story.kdl").write_text(
-        'title "Multi Ships"\n' + 'relationships "Nadia/Kira"\n',
+        textwrap.dedent(
+            """\
+            title "Multi Ships"
+            relationships "Nadia/Kira"
+            """,
+        ),
         encoding="utf-8",
     )
     (multi / "ch1.md").write_text(

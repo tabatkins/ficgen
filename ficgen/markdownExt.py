@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html as html_lib
 import re
+import textwrap
 from html.parser import HTMLParser
 
 from markdown_it import MarkdownIt
@@ -215,12 +216,12 @@ def _renderNsfwSectionOpen(
     escapedReason = html_lib.escape(reason, quote=True)
     reasonAttr = f' data-nsfw-reason="{escapedReason}"' if reason else ""
     reasonNote = f" ({escapedReason})" if reason else ""
-    return (
-        f'<section class="nsfw-gate nsfw-section" data-nsfw-gate="section"{reasonAttr}>\n'
-        + '<noscript><aside class="nsfw-warning" role="note" data-nsfw-ui>'
-        + f"<strong>NSFW Warning:</strong> This section contains NSFW content{reasonNote}."
-        + "</aside></noscript>\n"
-        + '<div class="nsfw-content">\n'
+    return textwrap.dedent(
+        f"""\
+        <section class="nsfw-gate nsfw-section" data-nsfw-gate="section"{reasonAttr}>
+        <noscript><aside class="nsfw-warning" role="note" data-nsfw-ui><strong>NSFW Warning:</strong> This section contains NSFW content{reasonNote}.</aside></noscript>
+        <div class="nsfw-content">
+        """,
     )
 
 

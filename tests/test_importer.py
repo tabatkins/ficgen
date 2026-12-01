@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import textwrap
 import zipfile
 from collections.abc import Mapping
 from pathlib import Path
@@ -135,27 +136,38 @@ def _buildTestEpub() -> bytes:
         )
         zf.writestr(
             "OEBPS/content.opf",
-            '<?xml version="1.0"?><package><metadata><dc:language>en</dc:language></metadata>'
-            + '<manifest><item id="c1" href="text/ch.xhtml" media-type="application/xhtml+xml"/></manifest>'
-            + '<spine><itemref idref="c1"/></spine></package>',
+            textwrap.dedent(
+                """\
+                <?xml version="1.0"?>
+                <package>
+                  <metadata><dc:language>en</dc:language></metadata>
+                  <manifest><item id="c1" href="text/ch.xhtml" media-type="application/xhtml+xml"/></manifest>
+                  <spine><itemref idref="c1"/></spine>
+                </package>
+                """,
+            ),
         )
         zf.writestr(
             "OEBPS/text/ch.xhtml",
-            "<html><body>"
-            + '<div id="preface">'
-            + '<p class="message">Posted originally on the <a href="https://archiveofourown.org/works/999">AO3</a></p>'
-            + "<h1>EPUB Story</h1>"
-            + '<div class="byline">by <a rel="author" href="https://archiveofourown.org/users/u1/pseuds/p1">p1</a></div>'
-            + '<dl class="tags">'
-            + "<dt>Rating:</dt><dd><a>General Audiences</a></dd>"
-            + "<dt>Archive Warning:</dt><dd><a>Choose Not To Use Archive Warnings</a></dd>"
-            + "<dt>Category:</dt><dd><a>F/F</a></dd>"
-            + "<dt>Fandom:</dt><dd><a>Test Fandom</a></dd>"
-            + "<dt>Stats:</dt><dd>Published: 2026-05-01 Words: 42</dd>"
-            + "</dl>"
-            + "</div>"
-            + '<div id="chapters"><div><h2>EPUB Story</h2></div><div><p>Hello world.</p></div></div>'
-            + "</body></html>",
+            textwrap.dedent(
+                """\
+                <html><body>
+                <div id="preface">
+                  <p class="message">Posted originally on the <a href="https://archiveofourown.org/works/999">AO3</a></p>
+                  <h1>EPUB Story</h1>
+                  <div class="byline">by <a rel="author" href="https://archiveofourown.org/users/u1/pseuds/p1">p1</a></div>
+                  <dl class="tags">
+                    <dt>Rating:</dt><dd><a>General Audiences</a></dd>
+                    <dt>Archive Warning:</dt><dd><a>Choose Not To Use Archive Warnings</a></dd>
+                    <dt>Category:</dt><dd><a>F/F</a></dd>
+                    <dt>Fandom:</dt><dd><a>Test Fandom</a></dd>
+                    <dt>Stats:</dt><dd>Published: 2026-05-01 Words: 42</dd>
+                  </dl>
+                </div>
+                <div id="chapters"><div><h2>EPUB Story</h2></div><div><p>Hello world.</p></div></div>
+                </body></html>
+                """,
+            ),
         )
     return buf.getvalue()
 
@@ -358,21 +370,32 @@ def _makeWorkHtml(
 ) -> str:
     tagItems = "".join(f'<li><a class="tag">{tag}</a></li>' for tag in freeformTags)
     freeformBlock = f'<dd class="freeform tags"><ul class="commas">{tagItems}</ul></dd>' if freeformTags else ""
-    return (
-        "<!DOCTYPE html><html><body><div id='workskin'>"
-        + f'<div class="preface group"><h2 class="title heading">{title}</h2>'
-        + '<h3 class="byline heading"><a rel="author" href="/users/a/pseuds/a">a</a></h3></div>'
-        + '<dl class="work meta group">'
-        + f'<dd class="rating tags"><a class="tag">{rating}</a></dd>'
-        + f'<dd class="warning tags"><a class="tag">{warning}</a></dd>'
-        + '<dd class="category tags"><a class="tag">F/F</a></dd>'
-        + '<dd class="fandom tags"><a class="tag">Original Work</a></dd>'
-        + freeformBlock
-        + '<dd class="language">English</dd>'
-        + '<dd class="stats"><dl class="stats"><dd class="published">2026-03-01</dd>'
-        + '<dd class="words">100</dd><dd class="chapters">1/1</dd></dl></dd></dl>'
-        + '<div id="chapters"><div class="userstuff module" role="article"><p>Prose.</p></div></div>'
-        + "</div></body></html>"
+    return textwrap.dedent(
+        f"""\
+        <!DOCTYPE html>
+        <html><body>
+        <div id="workskin">
+          <div class="preface group">
+            <h2 class="title heading">{title}</h2>
+            <h3 class="byline heading"><a rel="author" href="/users/a/pseuds/a">a</a></h3>
+          </div>
+          <dl class="work meta group">
+            <dd class="rating tags"><a class="tag">{rating}</a></dd>
+            <dd class="warning tags"><a class="tag">{warning}</a></dd>
+            <dd class="category tags"><a class="tag">F/F</a></dd>
+            <dd class="fandom tags"><a class="tag">Original Work</a></dd>
+            {freeformBlock}
+            <dd class="language">English</dd>
+            <dd class="stats"><dl class="stats">
+              <dd class="published">2026-03-01</dd>
+              <dd class="words">100</dd>
+              <dd class="chapters">1/1</dd>
+            </dl></dd>
+          </dl>
+          <div id="chapters"><div class="userstuff module" role="article"><p>Prose.</p></div></div>
+        </div>
+        </body></html>
+        """,
     )
 
 
@@ -480,12 +503,16 @@ def test_import_nsfw_detection_defaults_and_site_kdl_customization(
     customSite.mkdir()
     cfgPath = customSite / "site.kdl"
     cfgPath.write_text(
-        "import-nsfw {\n"
-        + '    ratings "Explicit"\n'
-        + "    warnings false\n"
-        + "    tags false\n"
-        + "    chapters false\n"
-        + "}\n",
+        textwrap.dedent(
+            """\
+            import-nsfw {
+                ratings "Explicit"
+                warnings false
+                tags false
+                chapters false
+            }
+            """,
+        ),
         encoding="utf-8",
     )
     customStories = customSite / "_stories"

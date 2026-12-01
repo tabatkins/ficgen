@@ -2,18 +2,26 @@
 
 from __future__ import annotations
 
+import textwrap
+
 from ficgen.markdownExt import MarkdownRenderer, countWords, makeExcerpt, stripHtmlTags
 
 
 def test_chat_bubbles_grouped_across_blank_lines() -> None:
     """Consecutive chat lines separated by blank lines group into one chat container."""
     renderer = MarkdownRenderer()
-    source = (
-        "Before the texts.\n\n"
-        + "\\<Hey, just leaving the station now. Gonna swing by the bakery first.|\n\n"
-        + "|Sounds good. I've already put the kettle on.>\n\n"
-        + "\\<Gotcha. Shouldn't be too long.|\n\n"
-        + "After the texts."
+    source = textwrap.dedent(
+        """\
+        Before the texts.
+
+        \\<Hey, just leaving the station now. Gonna swing by the bakery first.|
+
+        |Sounds good. I've already put the kettle on.>
+
+        \\<Gotcha. Shouldn't be too long.|
+
+        After the texts.
+        """,
     )
     html = renderer.render(source)
     assert html.count('<div class="chat"') == 1
@@ -48,11 +56,16 @@ def test_chat_syntax_inside_code_fence_is_ignored() -> None:
 def test_smart_typography_quotes_dashes_and_ellipses() -> None:
     """Quotes, apostrophes, prose em-dashes, numeric en-dashes, and ellipses render cleanly."""
     renderer = MarkdownRenderer()
-    source = (
-        '"During all the quiet hours--"\n\n'
-        + '"...We never finished that song", she said.\n\n'
-        + '"\u2026Yes." And 1990--1995 was a range.\n\n'
-        + '"I, uh" _didn\'t mean to_ "drop the keys"'
+    source = textwrap.dedent(
+        """\
+        "During all the quiet hours--"
+
+        "...We never finished that song", she said.
+
+        "\u2026Yes." And 1990--1995 was a range.
+
+        "I, uh" _didn't mean to_ "drop the keys"
+        """,
     )
     html = renderer.render(source)
     assert "\u201cDuring all the quiet hours\u2014\u201d" in html
@@ -81,15 +94,24 @@ def test_word_count_and_excerpt() -> None:
 def test_nsfw_section_blocks_render_and_preserve_word_counts() -> None:
     """`<nsfw>` blocks render nested Markdown, skip code fences, and exclude warning UI from word counts."""
     renderer = MarkdownRenderer(hideNsfw=True)
-    source = (
-        "Safe intro.\n\n"
-        + '<nsfw reason="Graphic violence">\n'
-        + "First *intense* line.\n\n"
-        + "|Are you okay?>\n"
-        + "</nsfw>\n\n"
-        + "<nsfw>Single line **spicy** beat.</nsfw>\n\n"
-        + "```html\n<nsfw>Not a section</nsfw>\n```\n\n"
-        + "Safe outro."
+    source = textwrap.dedent(
+        """\
+        Safe intro.
+
+        <nsfw reason="Graphic violence">
+        First *intense* line.
+
+        |Are you okay?>
+        </nsfw>
+
+        <nsfw>Single line **spicy** beat.</nsfw>
+
+        ```html
+        <nsfw>Not a section</nsfw>
+        ```
+
+        Safe outro.
+        """,
     )
     html, hasNsfw = renderer.renderBody(source)
     assert hasNsfw is True
