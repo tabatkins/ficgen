@@ -102,7 +102,7 @@ def _buildStoryMetadataLines(options: InitOptions, *, includeTitle: bool, includ
     lines.append(_kdlListOrEmpty("tags", options.tags))
 
     if options.nsfw:
-        lines.append("nsfw true")
+        lines.append("nsfw #true")
 
     if includePublishState:
         if options.dateValue:
@@ -110,7 +110,7 @@ def _buildStoryMetadataLines(options: InitOptions, *, includeTitle: bool, includ
         elif options.published:
             lines.append(f"date {formatKdlString(defaultTodayDate())}")
         if not options.published:
-            lines.append("published false")
+            lines.append("published #false")
 
     return lines
 
@@ -123,7 +123,7 @@ def _buildChapterContent(chapterNum: int, *, published: bool, dateValue: str) ->
     elif published:
         metaLines.append(f"date {formatKdlString(defaultTodayDate())}")
     if not published:
-        metaLines.append("published false")
+        metaLines.append("published #false")
 
     metaBlock = "\n".join(metaLines)
     return f"```metadata\n{metaBlock}\n```\n\n"
@@ -183,26 +183,31 @@ def initStory(options: InitOptions) -> InitResult:
 
 def _buildDefaultSiteKdl() -> str:
     """Build a starter site.kdl with sensible defaults and commented optional settings."""
+    storiesLit = formatKdlString(DEFAULT_STORIES_DIR_NAME)
+    serifLit = formatKdlString(DEFAULT_SERIF_FONT)
+    sansLit = formatKdlString(DEFAULT_SANS_FONT)
+    monoLit = formatKdlString(DEFAULT_MONO_FONT)
+    cssLit = formatKdlString(DEFAULT_CUSTOM_CSS_NAME)
     return textwrap.dedent(
         f"""\
         title "My Fiction Archive"
         subtitle "Original fiction and fanworks."
         author "Your Name"
         base-url "https://example.com/"
-        // stories "{DEFAULT_STORIES_DIR_NAME}"
-        // include-drafts false
-        // local-browsing true
-        // hide-nsfw true  // hide NSFW works/chapters/sections behind a confirmation dialog (or false to show normally)
+        // stories {storiesLit}
+        // include-drafts #false
+        // local-browsing #true
+        // hide-nsfw #true  // hide NSFW works/chapters/sections behind a confirmation dialog (or #false to show normally)
         // import-nsfw {{
-        //     ratings "Explicit" "Mature" "Not Rated"
+        //     ratings Explicit Mature "Not Rated"
         //     warnings "Rape/Non-Con" "Underage Sex" "Graphic Depictions Of Violence"
-        //     tags true
-        //     chapters true
+        //     tags #true
+        //     chapters #true
         // }}
-        // font-serif "{DEFAULT_SERIF_FONT}"    // presets: old-style, transitional, slab-serif, antique, didone (or custom CSS font stack)
-        // font-sans "{DEFAULT_SANS_FONT}"  // presets: neogrotesque, system-ui, humanist, geometric-humanist, classical-humanist, industrial, rounded-sans, handwritten
-        // font-mono "{DEFAULT_MONO_FONT}"     // presets: mono-code, mono-slab-serif (or custom CSS font stack)
-        // css "{DEFAULT_CUSTOM_CSS_NAME}" mode="append"  // optional custom CSS (auto-loaded if {DEFAULT_CUSTOM_CSS_NAME} exists); mode: "append" or "replace"
+        // font-serif {serifLit}    // presets: old-style, transitional, slab-serif, antique, didone (or custom CSS font stack)
+        // font-sans {sansLit}  // presets: neogrotesque, system-ui, humanist, geometric-humanist, classical-humanist, industrial, rounded-sans, handwritten
+        // font-mono {monoLit}     // presets: mono-code, mono-slab-serif (or custom CSS font stack)
+        // css {cssLit} mode=append  // optional custom CSS (auto-loaded if {DEFAULT_CUSTOM_CSS_NAME} exists); mode: append or replace
         """,
     )
 
@@ -216,10 +221,10 @@ def _buildExampleOneShotMd(todayDate: str) -> str:
 
         ```metadata
         fandoms "Original Work"
-        categories "Gen"
+        categories Gen
         characters "Character A" "Character B"
         relationships "Character A & Character B"
-        tags "Example" "One-Shot"
+        tags Example One-Shot
         date {dateLit}
         // title "Example One-Shot"
         // author "Your Name"
@@ -229,9 +234,9 @@ def _buildExampleOneShotMd(todayDate: str) -> str:
         // notes "Optional top notes (or use a <notes> block below)."
         // endnotes "Optional end notes (or use an <endnotes> block below)."
         // updated {dateLit}
-        // published false
-        // nsfw false
-        // complete true
+        // published #false
+        // nsfw #false
+        // complete #true
         ```
 
         <summary>
@@ -269,7 +274,7 @@ def _buildExampleMultiStoryKdl(todayDate: str) -> str:
         categories "F/F"
         characters "Character C" "Character D"
         relationships "Character C/Character D"
-        tags "Example" "Multi-Chapter"
+        tags Example Multi-Chapter
         summary "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero."
         // author "Your Name"
         // rating "Teen And Up Audiences"
@@ -278,9 +283,9 @@ def _buildExampleMultiStoryKdl(todayDate: str) -> str:
         // endnotes "Optional work-level end notes."
         // date {dateLit}
         // updated {dateLit}
-        // published false
-        // nsfw false
-        // complete false
+        // published #false
+        // nsfw #false
+        // complete #false
         // planned-chapters 3
         """,
     )
@@ -293,20 +298,20 @@ def _buildExampleNsfwStoryKdl(todayDate: str) -> str:
         f"""\
         title "Example NSFW Story"
         fandoms "Original Work"
-        categories "Gen"
+        categories Gen
         characters "Character E" "Character F"
-        tags "Example" "NSFW"
+        tags Example NSFW
         summary "Demonstrates inline <nsfw> blocks in Chapter 1 and a full NSFW chapter in Chapter 2 (all prose is placeholder Lorem Ipsum)."
         // author "Your Name"
-        // rating "Mature"
+        // rating Mature
         // warnings "No Archive Warnings Apply"
         // notes "Optional work-level top notes."
         // endnotes "Optional work-level end notes."
         // date {dateLit}
         // updated {dateLit}
-        // published false
-        // nsfw true  // uncomment to mark the entire work as NSFW
-        // complete true
+        // published #false
+        // nsfw #true  // uncomment to mark the entire work as NSFW
+        // complete #true
         // planned-chapters 2
         """,
     )
@@ -324,7 +329,7 @@ def _buildExampleChapterMd(
     """Build an example multi-chapter Markdown file with commented optional metadata."""
     dateLit = formatKdlString(todayDate)
     titleLit = formatKdlString(title)
-    nsfwLine = "nsfw true" if nsfw else "// nsfw false"
+    nsfwLine = "nsfw #true" if nsfw else "// nsfw #false"
     header = textwrap.dedent(
         f"""\
         # {title}
@@ -334,12 +339,12 @@ def _buildExampleChapterMd(
         date {dateLit}
         {nsfwLine}
         // title {titleLit}
-        // published false
+        // published #false
         // summary "Optional chapter summary (or use a <summary> block)."
         // notes "Optional chapter top notes (or use a <notes> block)."
         // endnotes "Optional chapter end notes (or use an <endnotes> block)."
         // fandoms "Chapter-Specific Fandom"
-        // categories "Gen"
+        // categories Gen
         // characters "Extra Character"
         // relationships "Extra Character/Another Character"
         // tags "Chapter-Specific Tag"
@@ -482,7 +487,7 @@ def initSite(targetDir: Path) -> SiteInitResult:
             noteBlock=textwrap.dedent(
                 """\
                 <notes>
-                This entire chapter is marked `nsfw true` in its KDL metadata block.
+                This entire chapter is marked `nsfw #true` in its KDL metadata block.
                 </notes>
                 """,
             ),

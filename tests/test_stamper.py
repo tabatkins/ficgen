@@ -15,11 +15,11 @@ from ficgen.stamper import stampDocumentText, stampKdlText, stampStories
 
 def test_stamp_document_inserts_kdl_date_into_existing_metadata_block() -> None:
     """Stamping appends a KDL date node inside an existing fenced metadata block."""
-    raw = '# My Story\n\n```metadata\nfandoms "Alpha"\ntags "fluff"\n```\n\nOnce upon a time.\n'
+    raw = "# My Story\n\n```metadata\nfandoms Alpha\ntags fluff\n```\n\nOnce upon a time.\n"
     updated, changed = stampDocumentText(raw, "2026-11-24")
     assert changed is True
     assert updated == (
-        '# My Story\n\n```metadata\nfandoms "Alpha"\ntags "fluff"\ndate "2026-11-24"\n```\n\nOnce upon a time.\n'
+        '# My Story\n\n```metadata\nfandoms Alpha\ntags fluff\ndate "2026-11-24"\n```\n\nOnce upon a time.\n'
     )
 
 
@@ -38,12 +38,12 @@ def test_stamp_document_is_idempotent_unless_forced() -> None:
 
 def test_stamp_document_handles_commented_and_null_dates_and_crlf() -> None:
     """Null date nodes are replaced and commented-out date lines do not block stamping."""
-    rawNull = '# Win\r\n\r\n```metadata\r\ndate null\r\ntags "x"\r\n```\r\n\r\nText.'
+    rawNull = "# Win\r\n\r\n```metadata\r\ndate #null\r\ntags x\r\n```\r\n\r\nText."
     updatedNull, changedNull = stampDocumentText(rawNull, "2026-11-24")
     assert changedNull is True
-    assert updatedNull == '# Win\r\n\r\n```metadata\r\ndate "2026-11-24"\r\ntags "x"\r\n```\r\n\r\nText.'
+    assert updatedNull == '# Win\r\n\r\n```metadata\r\ndate "2026-11-24"\r\ntags x\r\n```\r\n\r\nText.'
 
-    rawCommented = '# Commented\n\n```metadata\n// date "2025-01-01"\n/- date "2025-02-02"\ntags "x"\n```\n\nBody.\n'
+    rawCommented = '# Commented\n\n```metadata\n// date "2025-01-01"\n/- date "2025-02-02"\ntags x\n```\n\nBody.\n'
     updatedCommented, changedCommented = stampDocumentText(rawCommented, "2026-11-24")
     assert changedCommented is True
     assert '\ndate "2026-11-24"\n' in updatedCommented
@@ -66,13 +66,13 @@ def test_stamp_stories_targets_chapters_and_skips_drafts(tmp_path: Path) -> None
     """Stamping targets single-doc index.md and multi-chapter chN.md while skipping drafts."""
     oneShot = tmp_path / "one-shot"
     oneShot.mkdir()
-    (oneShot / "index.md").write_text('# One Shot\n\n```metadata\ntags "short"\n```\n\nHello.\n', encoding="utf-8")
+    (oneShot / "index.md").write_text("# One Shot\n\n```metadata\ntags short\n```\n\nHello.\n", encoding="utf-8")
 
     multi = tmp_path / "multi"
     multi.mkdir()
-    (multi / "story.kdl").write_text('title "Multi"\nfandoms "Test"\n', encoding="utf-8")
+    (multi / "story.kdl").write_text("title Multi\nfandoms Test\n", encoding="utf-8")
     (multi / "ch1.md").write_text("```metadata\nchapter 1\n```\n\nCh 1.\n", encoding="utf-8")
-    (multi / "ch2.md").write_text("```metadata\nchapter 2\npublished false\n```\n\nCh 2.\n", encoding="utf-8")
+    (multi / "ch2.md").write_text("```metadata\nchapter 2\npublished #false\n```\n\nCh 2.\n", encoding="utf-8")
 
     # Dry run leaves files untouched.
     dryResult = stampStories(tmp_path, "2026-11-24", dryRun=True)
@@ -108,7 +108,7 @@ def test_stamp_cli_subcommand_and_slug_targeting(tmp_path: Path) -> None:
     storyDir = storiesDir / "alpha"
     storyDir.mkdir(parents=True)
     storyFile = storyDir / "index.md"
-    storyFile.write_text("# Alpha\n\n```metadata\npublished false\n```\n\nBody.\n", encoding="utf-8")
+    storyFile.write_text("# Alpha\n\n```metadata\npublished #false\n```\n\nBody.\n", encoding="utf-8")
 
     assert main(["stamp", "alpha", "--stories", str(storiesDir), "--date", "2026-05-01"]) == 0
     assert "date" not in storyFile.read_text(encoding="utf-8")
@@ -133,7 +133,7 @@ def test_stamp_invalid_date_raises_directly(tmp_path: Path) -> None:
 
 def test_stamp_document_handles_leading_blanks_empty_fence_and_duplicate_dates() -> None:
     """Stamping handles leading blanks before `# Title` + ```kdl, empty fences, and duplicate date nodes."""
-    leadingKdl = '\n# Leading Blanks\n\n```kdl\nauthor "Writer"\n```\n\nBody.\n'
+    leadingKdl = "\n# Leading Blanks\n\n```kdl\nauthor Writer\n```\n\nBody.\n"
     stampedKdl, changedKdl = stampDocumentText(leadingKdl, "2026-11-24")
     assert changedKdl is True
     assert stampedKdl.count("```") == 2
@@ -175,7 +175,7 @@ def test_stamp_document_and_kdl_add_relationship_implied_characters() -> None:
         # Rain
 
         ```metadata
-        characters "Elena" "Sora" "Maya"
+        characters Elena Sora Maya
         relationships "Elena/Sora" "Sora & Maya"
         date "2026-08-01"
         ```
@@ -192,8 +192,8 @@ def test_stamp_document_and_kdl_add_relationship_implied_characters() -> None:
     # Existing characters line preserves explicit casing, trailing comments, and CRLF endings.
     existingKdl = textwrap.dedent(
         """\
-        title "Drift"
-        characters "Zara" "nadia"  // core cast
+        title Drift
+        characters Zara nadia  // core cast
         relationships "Nadia/Kira"
         // summary ""
         """,
@@ -202,8 +202,8 @@ def test_stamp_document_and_kdl_add_relationship_implied_characters() -> None:
     assert changedKdl is True
     expectedKdl = textwrap.dedent(
         """\
-        title "Drift"
-        characters "Zara" "nadia" "Kira"  // core cast
+        title Drift
+        characters Zara nadia Kira  // core cast
         relationships "Nadia/Kira"
         // summary ""
         """,
@@ -211,28 +211,48 @@ def test_stamp_document_and_kdl_add_relationship_implied_characters() -> None:
     assert updatedKdl == expectedKdl
 
     # Child block syntax and repeated singular `character` lines keep their formatting style.
-    childBlockKdl = 'characters {\n    - "Zara"\n}\nrelationships "Nadia/Kira"\n'
+    childBlockKdl = 'characters {\n    - Zara\n}\nrelationships "Nadia/Kira"\n'
     updatedChild, changedChild = stampKdlText(childBlockKdl)
     assert changedChild is True
-    assert updatedChild == 'characters {\n    - "Zara"\n    - "Nadia"\n    - "Kira"\n}\nrelationships "Nadia/Kira"\n'
+    assert updatedChild == 'characters {\n    - Zara\n    - Nadia\n    - Kira\n}\nrelationships "Nadia/Kira"\n'
 
-    singularKdl = 'character "Zara"\nrelationships "Nadia/Kira"\n'
+    singularKdl = 'character Zara\nrelationships "Nadia/Kira"\n'
     updatedSingular, changedSingular = stampKdlText(singularKdl)
     assert changedSingular is True
-    assert updatedSingular == 'character "Zara"\ncharacter "Nadia"\ncharacter "Kira"\nrelationships "Nadia/Kira"\n'
+    assert updatedSingular == 'character Zara\ncharacter Nadia\ncharacter Kira\nrelationships "Nadia/Kira"\n'
 
     # No characters line yet appends a new `characters` line; QPR (~) and rivalry (vs / vs.) work too.
-    noCharsKdl = 'title "Solo"\nrelationships "Alice/Bob" "Bob~Carol" "Carol vs Dana" "Dana vs. Eve" "Gen"\n'
+    noCharsKdl = 'title Solo\nrelationships "Alice/Bob" "Bob~Carol" "Carol vs Dana" "Dana vs. Eve" Gen\n'
     updatedNoChars, changedNoChars = stampKdlText(noCharsKdl)
     assert changedNoChars is True
     assert updatedNoChars == textwrap.dedent(
         """\
-        title "Solo"
-        relationships "Alice/Bob" "Bob~Carol" "Carol vs Dana" "Dana vs. Eve" "Gen"
-        characters "Alice" "Bob" "Carol" "Dana" "Eve"
+        title Solo
+        relationships "Alice/Bob" "Bob~Carol" "Carol vs Dana" "Dana vs. Eve" Gen
+        characters Alice Bob Carol Dana Eve
         """,
     )
-    assert stampKdlText('title "Gen"\nrelationships "Gen"\n') == ('title "Gen"\nrelationships "Gen"\n', False)
+    assert stampKdlText("title Gen\nrelationships Gen\n") == ("title Gen\nrelationships Gen\n", False)
+
+    # Legacy KDL 1 metadata blocks stay valid KDL 1 (quoted strings) when stamped in place.
+    legacyKdl1Md = textwrap.dedent(
+        """\
+        # Legacy
+
+        ```metadata
+        published false
+        date null
+        relationships "Secret/Spoiler"
+        ```
+
+        Draft.
+        """,
+    )
+    updatedLegacy, changedLegacy = stampDocumentText(legacyKdl1Md, "2026-12-01")
+    assert changedLegacy is True
+    assert 'characters "Secret" "Spoiler"' in updatedLegacy
+    assert 'date "2026-12-01"' in updatedLegacy
+    assert stampDocumentText(updatedLegacy, "2026-12-01") == (updatedLegacy, False)
 
 
 def test_stamp_stories_and_cli_characters_option(
@@ -260,7 +280,7 @@ def test_stamp_stories_and_cli_characters_option(
         encoding="utf-8",
     )
     (seriesDir / "ch2.md").write_text(
-        '```metadata\nchapter 2\npublished false\nrelationships "Secret/Spoiler"\n```\n\nCh 2.\n',
+        '```metadata\nchapter 2\npublished #false\nrelationships "Secret/Spoiler"\n```\n\nCh 2.\n',
         encoding="utf-8",
     )
 
@@ -291,16 +311,16 @@ def test_stamp_stories_and_cli_characters_option(
     assert "Skipped (draft):" in stampOut
 
     oneShotText = (shotDir / "index.md").read_text(encoding="utf-8")
-    assert 'characters "Elena" "Sora"' in oneShotText
+    assert "characters Elena Sora" in oneShotText
     assert 'date "2026-11-28"' in oneShotText
 
     storyKdlText = (seriesDir / "story.kdl").read_text(encoding="utf-8")
-    assert 'characters "Nadia" "Kira"' in storyKdlText
+    assert "characters Nadia Kira" in storyKdlText
     assert "date" not in storyKdlText
 
     ch1Text = (seriesDir / "ch1.md").read_text(encoding="utf-8")
-    assert 'characters "Echo"' in ch1Text
-    assert 'characters "Kira"' not in ch1Text
+    assert "characters Echo" in ch1Text
+    assert "characters Kira" not in ch1Text
 
     ch2Text = (seriesDir / "ch2.md").read_text(encoding="utf-8")
     assert "characters" not in ch2Text
@@ -316,4 +336,4 @@ def test_stamp_stories_and_cli_characters_option(
     assert "Stamped 2026-12-02, characters (Secret, Spoiler):" in draftOut
     ch2Stamped = (seriesDir / "ch2.md").read_text(encoding="utf-8")
     assert 'date "2026-12-02"' in ch2Stamped
-    assert 'characters "Secret" "Spoiler"' in ch2Stamped
+    assert "characters Secret Spoiler" in ch2Stamped

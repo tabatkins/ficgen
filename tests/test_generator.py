@@ -105,9 +105,9 @@ def _createSampleStories(storiesDir: Path) -> Path:
             title "Starlight Drift"
             fandoms "Original Work"
             categories "F/F"
-            characters "Nadia" "Kira"
+            characters Nadia Kira
             relationships "Nadia/Kira"
-            tags "Sci-Fi" "Slow Burn"
+            tags Sci-Fi "Slow Burn"
             summary "A quiet drift between stations."
             """,
         ),
@@ -139,7 +139,7 @@ def _createSampleStories(storiesDir: Path) -> Path:
             """\
             ```metadata
             chapter 2
-            published false
+            published #false
             ```
 
             |Did you make it back safe?>
@@ -159,7 +159,7 @@ def _createSampleStories(storiesDir: Path) -> Path:
             ```metadata
             fandoms "Original Work"
             categories "F/F"
-            tags "Rain" "Yearning"
+            tags Rain Yearning
             date "2026-08-02"
             ```
 
@@ -186,7 +186,7 @@ def _createSampleStories(storiesDir: Path) -> Path:
             ```metadata
             fandoms "Original Work"
             categories "F/F"
-            tags "Festival"
+            tags Festival
             date "2026-06-15"
             ```
 
@@ -222,7 +222,7 @@ def test_generate_site_from_sample_stories(tmp_path: Path) -> None:
     assert (outDir / "feed.xml").is_file()
     assert (outDir / "browse" / "index.html").is_file()
 
-    # Multi-chapter outputs (ch2 is published false).
+    # Multi-chapter outputs (ch2 is published #false).
     assert (outDir / "starlight-drift" / "index.html").is_file()
     assert (outDir / "starlight-drift" / "ch1.html").is_file()
     assert (outDir / "starlight-drift" / "all.html").is_file()
@@ -379,14 +379,14 @@ def test_build_warns_on_undated_published_stories_and_chapters(
 
     undated = storiesDir / "undated"
     undated.mkdir(parents=True)
-    (undated / "index.md").write_text('# Undated\n\n```metadata\ntags "test"\n```\n\nBody.\n', encoding="utf-8")
+    (undated / "index.md").write_text("# Undated\n\n```metadata\ntags test\n```\n\nBody.\n", encoding="utf-8")
 
     multi = storiesDir / "multi"
     multi.mkdir(parents=True)
-    (multi / "story.kdl").write_text('title "Multi"\nfandoms "Test"\n', encoding="utf-8")
+    (multi / "story.kdl").write_text("title Multi\nfandoms Test\n", encoding="utf-8")
     (multi / "ch1.md").write_text("```metadata\nchapter 1\n```\n\nPublished undated.\n", encoding="utf-8")
     (multi / "ch2.md").write_text(
-        "```metadata\nchapter 2\npublished false\n```\n\nDraft undated.\n",
+        "```metadata\nchapter 2\npublished #false\n```\n\nDraft undated.\n",
         encoding="utf-8",
     )
 
@@ -551,7 +551,7 @@ def test_site_kdl_local_browsing_option_toggles_file_url_script(tmp_path: Path) 
 
     storiesDir = _createSampleStories(tmp_path / "_stories")
     cfgPath = tmp_path / "site.kdl"
-    cfgPath.write_text("local-browsing false\n", encoding="utf-8")
+    cfgPath.write_text("local-browsing #false\n", encoding="utf-8")
 
     cfg = buildConfigFromArgs(["--stories", str(storiesDir), "--config", str(cfgPath)])
     assert cfg.localBrowsing is False
@@ -563,7 +563,7 @@ def test_site_kdl_local_browsing_option_toggles_file_url_script(tmp_path: Path) 
     for htmlFile in htmlFiles:
         assert 'location.protocol === "file:"' not in htmlFile.read_text(encoding="utf-8")
 
-    cfgPath.write_text("local-browsing true\n", encoding="utf-8")
+    cfgPath.write_text("local-browsing #true\n", encoding="utf-8")
     outEnabled = tmp_path / "out-enabled"
     assert main(["--stories", str(storiesDir), "--output", str(outEnabled), "--config", str(cfgPath)]) == 0
     for htmlFile in outEnabled.rglob("*.html"):
@@ -592,9 +592,9 @@ def test_site_kdl_font_presets_and_custom_stacks(tmp_path: Path) -> None:
     cfgPath.write_text(
         textwrap.dedent(
             """\
-            font-serif "Transitional"
-            font-sans "humanist"
-            font-mono "--font-mono-slab-serif"
+            font-serif Transitional
+            font-sans humanist
+            font-mono --font-mono-slab-serif
             """,
         ),
         encoding="utf-8",
@@ -612,8 +612,8 @@ def test_site_kdl_font_presets_and_custom_stacks(tmp_path: Path) -> None:
             """\
             fonts {
                 serif "'Literata', Georgia, serif"
-                sans "Atkinson Hyperlegible" "system-ui"
-                mono "JetBrains Mono" "Fira Code" "monospace"
+                sans "Atkinson Hyperlegible" system-ui
+                mono "JetBrains Mono" "Fira Code" monospace
             }
             """,
         ),
@@ -627,7 +627,7 @@ def test_site_kdl_font_presets_and_custom_stacks(tmp_path: Path) -> None:
     assert "--font-mono: 'JetBrains Mono', 'Fira Code', monospace;" in customCss
 
     # `fonts` node properties also work.
-    cfgPath.write_text('fonts serif="didone" sans="rounded-sans" mono="Courier, monospace;"\n', encoding="utf-8")
+    cfgPath.write_text('fonts serif=didone sans=rounded-sans mono="Courier, monospace;"\n', encoding="utf-8")
     propsCfg = buildConfigFromArgs(["--stories", str(storiesDir), "--config", str(cfgPath)])
     assert resolveFontStack(propsCfg.fontSerif, role="serif") == "var(--font-didone)"
     assert resolveFontStack(propsCfg.fontSans, role="sans") == "var(--font-rounded-sans)"
@@ -654,7 +654,7 @@ def test_custom_font_stack_appends_generic_fallback_and_validates_position(
         textwrap.dedent(
             """\
             font-serif "'Literata', Georgia"
-            font-sans "Atkinson Hyperlegible" "Inter"
+            font-sans "Atkinson Hyperlegible" Inter
             font-mono "JetBrains Mono"
             """,
         ),
@@ -679,9 +679,9 @@ def test_custom_font_stack_appends_generic_fallback_and_validates_position(
     for badKdl in (
         'font-serif "serif, Georgia"\n',
         'font-serif "Georgia, serif, Times"\n',
-        'font-sans "sans-serif" "Inter"\n',
+        "font-sans sans-serif Inter\n",
         'font-mono "monospace, Consolas"\n',
-        'font-serif "old-style" "Georgia"\n',
+        "font-serif old-style Georgia\n",
     ):
         cfgPath.write_text(badKdl, encoding="utf-8")
         assert main(["build", "--stories", str(storiesDir), "--output", str(outDir), "--config", str(cfgPath)]) == 1
@@ -734,9 +734,9 @@ def test_custom_css_auto_discovery_append_replace_and_errors(
     assert layerDeclPos < import1Pos < import2Pos < ficgenLayerPos < siteLayerPos < overridePos
     assert appendedCss.count("@layer ficgen, site, work, chapter;") == 1
 
-    # `css mode="replace"` replaces @layer ficgen with @layer site while preserving layer order for work/chapter skins.
+    # `css mode=replace` replaces @layer ficgen with @layer site while preserving layer order for work/chapter skins.
     cfgPath = siteDir / "site.kdl"
-    cfgPath.write_text('css mode="replace"\n', encoding="utf-8")
+    cfgPath.write_text("css mode=replace\n", encoding="utf-8")
     assert main(["build"]) == 0
     replacedCss = (siteDir / "style.css").read_text(encoding="utf-8")
     assert "@layer ficgen" not in replacedCss
@@ -745,11 +745,11 @@ def test_custom_css_auto_discovery_append_replace_and_errors(
     assert "@layer site {" in replacedCss
     assert "--accent: rebeccapurple;" in replacedCss
 
-    # Custom location in site.kdl resolved relative to site.kdl, with `css-mode "append"`.
+    # Custom location in site.kdl resolved relative to site.kdl, with `css-mode append`.
     assetsDir = siteDir / "_assets"
     assetsDir.mkdir()
     (assetsDir / "theme.css").write_text("body { background: ivory; }\n", encoding="utf-8")
-    cfgPath.write_text('css "_assets/theme.css"\ncss-mode "append"\n', encoding="utf-8")
+    cfgPath.write_text('css "_assets/theme.css"\ncss-mode append\n', encoding="utf-8")
     assert main(["build"]) == 0
     customLocCss = (siteDir / "style.css").read_text(encoding="utf-8")
     assert "@layer ficgen, site, work, chapter;" in customLocCss
@@ -757,8 +757,8 @@ def test_custom_css_auto_discovery_append_replace_and_errors(
     assert "@layer site {\n  body { background: ivory; }\n}" in customLocCss
     assert "rebeccapurple" not in customLocCss
 
-    # `css false` disables auto-discovered site.css.
-    cfgPath.write_text("css false\n", encoding="utf-8")
+    # `css #false` disables auto-discovered site.css.
+    cfgPath.write_text("css #false\n", encoding="utf-8")
     assert main(["build"]) == 0
     disabledCss = (siteDir / "style.css").read_text(encoding="utf-8")
     assert "@layer ficgen {" in disabledCss
@@ -766,19 +766,19 @@ def test_custom_css_auto_discovery_append_replace_and_errors(
     assert "rebeccapurple" not in disabledCss
 
     # Error cases: missing custom CSS path, invalid mode, replace without CSS, and self-overwrite.
-    cfgPath.write_text('css "does-not-exist.css"\n', encoding="utf-8")
+    cfgPath.write_text("css does-not-exist.css\n", encoding="utf-8")
     assert main(["build"]) == 1
     assert "does not exist" in capsys.readouterr().err
 
-    cfgPath.write_text('css "_assets/theme.css" mode="invalid"\n', encoding="utf-8")
+    cfgPath.write_text('css "_assets/theme.css" mode=invalid\n', encoding="utf-8")
     assert main(["build"]) == 1
     assert "Invalid CSS mode" in capsys.readouterr().err
 
-    cfgPath.write_text('css false\ncss-mode "replace"\n', encoding="utf-8")
+    cfgPath.write_text("css #false\ncss-mode replace\n", encoding="utf-8")
     assert main(["build"]) == 1
     assert "replace" in capsys.readouterr().err
 
-    cfgPath.write_text('css "style.css"\n', encoding="utf-8")
+    cfgPath.write_text("css style.css\n", encoding="utf-8")
     assert main(["build"]) == 1
     assert "same as the generated output stylesheet" in capsys.readouterr().err
 
@@ -1022,14 +1022,14 @@ def test_nsfw_gating_noscript_warnings_and_site_kdl_display_toggle(
         encoding="utf-8",
     )
     (mixed / "ch2.md").write_text(
-        '# Midnight\n\n```metadata\nchapter 2\nnsfw true\ndate "2026-10-03"\n```\n\nFull NSFW chapter prose.\n',
+        '# Midnight\n\n```metadata\nchapter 2\nnsfw #true\ndate "2026-10-03"\n```\n\nFull NSFW chapter prose.\n',
         encoding="utf-8",
     )
 
     # Whole-work NSFW multi-chapter.
     allNsfw = storiesDir / "velvet-sky"
     allNsfw.mkdir(parents=True)
-    (allNsfw / "story.kdl").write_text('title "Velvet Sky"\nnsfw true\n', encoding="utf-8")
+    (allNsfw / "story.kdl").write_text('title "Velvet Sky"\nnsfw #true\n', encoding="utf-8")
     (allNsfw / "ch1.md").write_text('```metadata\nchapter 1\ndate "2026-10-04"\n```\n\nVelvet ch1.\n', encoding="utf-8")
 
     # Default build hides NSFW behind confirmation dialog + noscript warning.
@@ -1082,12 +1082,12 @@ def test_nsfw_gating_noscript_warnings_and_site_kdl_display_toggle(
     assert velvetAll.count('data-nsfw-gate="work"') == 1
     assert 'data-nsfw-gate="chapter"' not in velvetAll
 
-    # Setting `hide-nsfw false` (or `nsfw "show"`) displays all NSFW content normally without gating.
+    # Setting `hide-nsfw #false` (or `nsfw show`) displays all NSFW content normally without gating.
     cfgPath = tmp_path / "site.kdl"
-    cfgPath.write_text("hide-nsfw false\n", encoding="utf-8")
+    cfgPath.write_text("hide-nsfw #false\n", encoding="utf-8")
     assert buildConfigFromArgs(["--stories", str(storiesDir), "--config", str(cfgPath)]).hideNsfw is False
 
-    cfgPath.write_text('nsfw "show"\n', encoding="utf-8")
+    cfgPath.write_text("nsfw show\n", encoding="utf-8")
     outShown = tmp_path / "out-shown"
     assert main(["build", "--stories", str(storiesDir), "--output", str(outShown), "--config", str(cfgPath)]) == 0
     shownOneShot = (outShown / "after-dark" / "index.html").read_text(encoding="utf-8")
@@ -1104,7 +1104,7 @@ def test_nsfw_gating_noscript_warnings_and_site_kdl_display_toggle(
     assert "<noscript>" not in shownCh1
 
     # Invalid display mode fails cleanly.
-    cfgPath.write_text('nsfw "bogus"\n', encoding="utf-8")
+    cfgPath.write_text("nsfw bogus\n", encoding="utf-8")
     assert main(["build", "--stories", str(storiesDir), "--output", str(outShown), "--config", str(cfgPath)]) == 1
     assert "Invalid NSFW display mode" in capsys.readouterr().err
 
@@ -1134,7 +1134,7 @@ def test_build_rejects_story_slug_conflicting_with_generated_site_paths(
     draftBrowse = draftStories / "browse"
     draftBrowse.mkdir(parents=True)
     (draftBrowse / "index.md").write_text(
-        "# Draft Browse\n\n```metadata\npublished false\n```\n\nBody.\n",
+        "# Draft Browse\n\n```metadata\npublished #false\n```\n\nBody.\n",
         encoding="utf-8",
     )
     draftOut = draftCase / "out"

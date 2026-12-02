@@ -22,8 +22,8 @@ def test_parse_document_extracts_title_kdl_metadata_and_notes() -> None:
         fandoms "Fandom A" "Fandom B"
         categories "F/F"
         tags {
-            - "angst"
-            - "fluff"
+            - angst
+            - fluff
         }
         ```
 
@@ -54,7 +54,7 @@ def test_parse_document_supports_leading_kdl_fence_and_typed_dates() -> None:
         # Typed Demo
 
         ```kdl
-        author "Writer"
+        author Writer
         date (date)"2026-04-05"
         ```
 
@@ -85,7 +85,7 @@ def test_parse_document_extracts_inline_css_blocks() -> None:
         # Styled Story
 
         ```metadata
-        tags "work-skin"
+        tags work-skin
         ```
 
         ```css
@@ -112,7 +112,7 @@ def test_load_archive_with_story_kdl_and_draft_filtering(tmp_path: Path) -> None
         textwrap.dedent(
             """\
             title "Multi Story"
-            fandoms "Alpha"
+            fandoms Alpha
             categories "F/F"
             tags "slow burn"
             summary "Work-level summary."
@@ -125,14 +125,14 @@ def test_load_archive_with_story_kdl_and_draft_filtering(tmp_path: Path) -> None
         encoding="utf-8",
     )
     (multiDir / "ch2.md").write_text(
-        '```metadata\nchapter 2\npublished false\ntags "spoiler tag"\n```\n\nChapter two draft.\n',
+        '```metadata\nchapter 2\npublished #false\ntags "spoiler tag"\n```\n\nChapter two draft.\n',
         encoding="utf-8",
     )
 
     draftStoryDir = tmp_path / "secret-wip"
     draftStoryDir.mkdir()
     (draftStoryDir / "index.md").write_text(
-        "# Secret Draft\n\n```metadata\npublished false\n```\n\nUnpublished text.\n",
+        "# Secret Draft\n\n```metadata\npublished #false\n```\n\nUnpublished text.\n",
         encoding="utf-8",
     )
 
@@ -162,11 +162,11 @@ def test_load_multichapter_without_story_kdl_synthesizes_metadata(tmp_path: Path
     storyDir = tmp_path / "legacy"
     storyDir.mkdir()
     (storyDir / "ch1.md").write_text(
-        '# Legacy Tale\n\n```metadata\nchapter 1\nfandoms "Classic"\n```\n\nPart one.\n',
+        "# Legacy Tale\n\n```metadata\nchapter 1\nfandoms Classic\n```\n\nPart one.\n",
         encoding="utf-8",
     )
     (storyDir / "ch2.md").write_text(
-        '# Legacy Tale\n\n```metadata\nchapter 2\ntags "sequel"\n```\n\nPart two.\n',
+        "# Legacy Tale\n\n```metadata\nchapter 2\ntags sequel\n```\n\nPart two.\n",
         encoding="utf-8",
     )
 
@@ -223,7 +223,7 @@ def test_parse_document_handles_empty_metadata_and_nested_example_fences() -> No
 
         ````markdown
         ```metadata
-        tags "not-a-tag"
+        tags not-a-tag
         ```
 
         ```css
@@ -302,7 +302,7 @@ def test_nsfw_metadata_on_work_chapter_and_section(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     (multiChapter / "ch2.md").write_text(
-        '```metadata\nchapter 2\nnsfw true reason="Violence"\ndate "2026-10-04"\n```\n\nCh2.\n',
+        '```metadata\nchapter 2\nnsfw #true reason=Violence\ndate "2026-10-04"\n```\n\nCh2.\n',
         encoding="utf-8",
     )
 
@@ -310,7 +310,7 @@ def test_nsfw_metadata_on_work_chapter_and_section(tmp_path: Path) -> None:
     legacy = tmp_path / "legacy-nsfw"
     legacy.mkdir()
     (legacy / "ch1.md").write_text(
-        '```metadata\nchapter 1\nnsfw true\ndate "2026-10-05"\n```\n\nCh1.\n',
+        '```metadata\nchapter 1\nnsfw #true\ndate "2026-10-05"\n```\n\nCh1.\n',
         encoding="utf-8",
     )
     (legacy / "ch2.md").write_text('```metadata\nchapter 2\ndate "2026-10-06"\n```\n\nCh2.\n', encoding="utf-8")
@@ -383,7 +383,7 @@ def test_relationship_tags_imply_character_tags(tmp_path: Path) -> None:
             # Ships Only
 
             ```metadata
-            relationships "Elena/Sora" "Sora & Maya" "Alice/Bob/Carol" "Gen"
+            relationships "Elena/Sora" "Sora & Maya" "Alice/Bob/Carol" Gen
             date "2026-10-01"
             ```
 
@@ -401,7 +401,7 @@ def test_relationship_tags_imply_character_tags(tmp_path: Path) -> None:
             # Explicit Casing
 
             ```metadata
-            characters "Zara" "elena"
+            characters Zara elena
             relationships "Elena/Nadia"
             date "2026-10-02"
             ```
@@ -428,7 +428,7 @@ def test_relationship_tags_imply_character_tags(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     (multi / "ch2.md").write_text(
-        '```metadata\nchapter 2\npublished false\nrelationships "Secret/Spoiler"\n```\n\nCh2.\n',
+        '```metadata\nchapter 2\npublished #false\nrelationships "Secret/Spoiler"\n```\n\nCh2.\n',
         encoding="utf-8",
     )
 
@@ -449,3 +449,34 @@ def test_relationship_tags_imply_character_tags(tmp_path: Path) -> None:
     draftArchive = loadArchive(SiteConfig(storiesDir=tmp_path, outputDir=tmp_path / "out", includeDrafts=True))
     draftMulti = next(story for story in draftArchive.stories if story.slug == "multi-ships")
     assert draftMulti.characters == ("Nadia", "Kira", "Echo", "Secret", "Spoiler")
+
+
+def test_parse_legacy_kdl1_metadata_remains_supported(tmp_path: Path) -> None:
+    """Legacy KDL 1 metadata (bare true/false/null keywords) still parses cleanly via kdl-py auto-detection."""
+    legacyDir = tmp_path / "kdl1-story"
+    legacyDir.mkdir()
+    (legacyDir / "index.md").write_text(
+        textwrap.dedent(
+            """\
+            # Legacy KDL1
+
+            ```metadata
+            fandoms "Original Work"
+            published false
+            nsfw true
+            complete true
+            date "2026-05-01"
+            ```
+
+            Prose.
+            """,
+        ),
+        encoding="utf-8",
+    )
+
+    archive = loadArchive(SiteConfig(storiesDir=tmp_path, outputDir=tmp_path / "out", includeDrafts=True))
+    assert len(archive.stories) == 1
+    story = archive.stories[0]
+    assert story.published is False
+    assert story.nsfw is True
+    assert story.complete is True

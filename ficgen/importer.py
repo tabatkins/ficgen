@@ -219,11 +219,11 @@ def _writeSingleDocWork(
     if work.updatedAt and work.updatedAt != work.publishedAt:
         metaLines.append(f"updated {formatKdlString(work.updatedAt)}")
     if not work.complete:
-        metaLines.append("complete false")
+        metaLines.append("complete #false")
     if detectWorkNsfw(work, options.nsfwConfig) or detectChapterNsfw(chapter, options.nsfwConfig):
-        metaLines.append("nsfw true")
+        metaLines.append("nsfw #true")
     if options.asDraft:
-        metaLines.append("published false")
+        metaLines.append("published #false")
 
     content = _buildMarkdownBlocks(
         title=work.title,
@@ -250,7 +250,7 @@ def _writeMultiChapterWork(
     workIsNsfw = detectWorkNsfw(work, options.nsfwConfig)
 
     storyMetaLines = [f"title {formatKdlString(work.title)}", *_buildSharedMetaLines(work)]
-    storyMetaLines.append(f"complete {'true' if work.complete else 'false'}")
+    storyMetaLines.append(f"complete {'#true' if work.complete else '#false'}")
     if work.chapters.total is not None:
         storyMetaLines.append(f"planned-chapters {work.chapters.total}")
     if not chapterDates and work.publishedAt:
@@ -258,9 +258,9 @@ def _writeMultiChapterWork(
     if not chapterDates and work.updatedAt and work.updatedAt != work.publishedAt:
         storyMetaLines.append(f"updated {formatKdlString(work.updatedAt)}")
     if workIsNsfw:
-        storyMetaLines.append("nsfw true")
+        storyMetaLines.append("nsfw #true")
     if options.asDraft:
-        storyMetaLines.append("published false")
+        storyMetaLines.append("published #false")
 
     for fieldName, rawHtml in (
         ("summary", work.summary),
@@ -283,9 +283,9 @@ def _writeMultiChapterWork(
         if chDate:
             chMeta.append(f"date {formatKdlString(chDate)}")
         if not workIsNsfw and detectChapterNsfw(chapter, options.nsfwConfig):
-            chMeta.append("nsfw true")
+            chMeta.append("nsfw #true")
         if options.asDraft:
-            chMeta.append("published false")
+            chMeta.append("published #false")
 
         chContent = _buildMarkdownBlocks(
             title=chapter.title,

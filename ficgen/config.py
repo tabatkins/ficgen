@@ -181,7 +181,7 @@ def _parseImportCategoryList(
     canonicalMap: dict[str, str] | None,
     sourceDesc: str,
 ) -> tuple[str, ...]:
-    """Parse an import-nsfw category setting (`true`, `false`/`null`/empty, or list of strings)."""
+    """Parse an import-nsfw category setting (`#true`, `#false`/`#null`/empty, or list of strings)."""
     if not node.args and not node.nodes:
         return ()
     if len(node.args) == 1 and not node.nodes:

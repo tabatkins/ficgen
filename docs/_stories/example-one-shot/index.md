@@ -2,10 +2,10 @@
 
 ```metadata
 fandoms "Original Work"
-categories "Gen"
+categories Gen
 characters "Character A" "Character B"
 relationships "Character A & Character B"
-tags "Example" "One-Shot"
+tags Example One-Shot
 date "2026-11-26"
 // title "Example One-Shot"
 // author "Your Name"
@@ -15,9 +15,9 @@ date "2026-11-26"
 // notes "Optional top notes (or use a <notes> block below)."
 // endnotes "Optional end notes (or use an <endnotes> block below)."
 // updated "2026-11-26"
-// published false
-// nsfw false
-// complete true
+// published #false
+// nsfw #false
+// complete #true
 ```
 
 <summary>

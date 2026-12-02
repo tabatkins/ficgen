@@ -17,6 +17,7 @@ from .kdlMeta import (
     formatKdlString,
     getBoolField,
     getListField,
+    isKdl2Document,
     isKdlNull,
     mergeDocuments,
     parseIsoDateTime,
@@ -82,7 +83,7 @@ class StampResult:
 
     @property
     def skippedDraftCount(self) -> int:
-        """Number of files skipped because they are marked published false."""
+        """Number of files skipped because they are marked published #false."""
         return sum(1 for entry in self.entries if entry.action == "skipped_draft")
 
 
@@ -132,13 +133,13 @@ def _parseMarkdownMetaDoc(normalized: str, sourceDesc: str = "<markdown>") -> kd
 
 
 def _isKdlUnpublished(rawText: str, sourceDesc: str = "<kdl>") -> bool:
-    """Return True if a KDL metadata file explicitly declares published false."""
+    """Return True if a KDL metadata file explicitly declares published #false."""
     doc = parseKdlDocument(rawText, sourceDesc=sourceDesc)
     return not getBoolField(doc, "published", default=True, sourceDesc=sourceDesc)
 
 
 def _isMarkdownUnpublished(normalized: str, sourceDesc: str = "<markdown>") -> bool:
-    """Return True if a normalized Markdown document explicitly declares published false."""
+    """Return True if a normalized Markdown document explicitly declares published #false."""
     merged = _parseMarkdownMetaDoc(normalized, sourceDesc=sourceDesc)
     return not getBoolField(merged, "published", default=True, sourceDesc=sourceDesc)
 
@@ -228,8 +229,10 @@ def _insertIntoKdlChildBlock(
     body: str,
     openLineMatch: re.Match[str],
     missing: t.MetadataList,
+    *,
+    quoted: bool = False,
 ) -> str | None:
-    """Insert `- "..."` child entries before the closing `}` of a simple multiline KDL child block."""
+    """Insert `- ...` child entries before the closing `}` of a simple multiline KDL child block."""
     rest = openLineMatch.group("rest") or ""
     if not rest.lstrip().startswith("{"):
         return None
@@ -245,7 +248,7 @@ def _insertIntoKdlChildBlock(
         if stripped.startswith("}"):
             if stripped != "}" and not stripped[1:].lstrip().startswith("//"):
                 return None
-            inserted = "".join(f"{childIndent}- {formatKdlString(name)}\n" for name in missing)
+            inserted = "".join(f"{childIndent}- {formatKdlString(name, quoted=quoted)}\n" for name in missing)
             prefix = body[:offset]
             if prefix and not prefix.endswith("\n"):
                 prefix += "\n"
@@ -270,6 +273,8 @@ def _updateKdlBlockCharacters(
     if not missing:
         return (body, False)
 
+    # Preserve KDL 1 compatibility when editing legacy KDL 1 blocks in place so we never mix KDL 1 & KDL 2 syntax.
+    useQuoted = not isKdl2Document(body)
     charNodes = findNodes(doc, "characters", "character")
     lineMatches = list(_KDL_CHARACTERS_LINE_RE.finditer(body))
 
@@ -281,7 +286,7 @@ def _updateKdlBlockCharacters(
         rest = lineMatch.group("rest") or ""
 
         if node.nodes and not node.args and not node.props:
-            updatedBlock = _insertIntoKdlChildBlock(body, lineMatch, missing)
+            updatedBlock = _insertIntoKdlChildBlock(body, lineMatch, missing, quoted=useQuoted)
             if updatedBlock is not None:
                 return (updatedBlock, updatedBlock != body)
         elif not node.nodes and not node.props:
@@ -290,11 +295,13 @@ def _updateKdlBlockCharacters(
                 _, commentPart = split
                 existing = getListField(kdl.Document([node]), "characters", "character", sourceDesc=sourceDesc)
                 if key.lower() == "character" and len(existing) == 1:
-                    extraLines = "".join(f"\n{indent}{key} {formatKdlString(name)}" for name in missing)
+                    extraLines = "".join(
+                        f"\n{indent}{key} {formatKdlString(name, quoted=useQuoted)}" for name in missing
+                    )
                     newBody = body[: lineMatch.end()] + extraLines + body[lineMatch.end() :]
                     return (newBody, newBody != body)
                 combined = (*existing, *missing)
-                formatted = " ".join(formatKdlString(name) for name in combined)
+                formatted = " ".join(formatKdlString(name, quoted=useQuoted) for name in combined)
                 replacement = f"{indent}{key} {formatted}{commentPart}"
                 newBody = body[: lineMatch.start()] + replacement + body[lineMatch.end() :]
                 return (newBody, newBody != body)
@@ -310,11 +317,11 @@ def _updateKdlBlockCharacters(
         lastMatch = lineMatches[-1]
         indent = lastMatch.group("indent")
         key = lastMatch.group("key")
-        extraLines = "".join(f"\n{indent}{key} {formatKdlString(name)}" for name in missing)
+        extraLines = "".join(f"\n{indent}{key} {formatKdlString(name, quoted=useQuoted)}" for name in missing)
         newBody = body[: lastMatch.end()] + extraLines + body[lastMatch.end() :]
         return (newBody, newBody != body)
 
-    line = formatKdlListLine("characters", missing)
+    line = formatKdlListLine("characters", missing, quoted=useQuoted)
     assert line is not None
     newBody = _appendKdlLines(body, (line,))
     return (newBody, newBody != body)

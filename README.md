@@ -51,7 +51,7 @@ ficgen init path/to/my-archive  # create/initialize a new archive directory
 ```sh
 ficgen                              # build published stories from ./_stories into .
 ficgen build                        # explicit equivalent
-ficgen --drafts                     # include published false stories and chapters
+ficgen --drafts                     # include published #false stories and chapters
 ficgen --stories path/to/_stories --output path/to/out
 ```
 
@@ -66,7 +66,7 @@ ficgen --stories path/to/_stories --output path/to/out
 | `--subtitle TEXT` | `""` | Subtitle shown on the archive index page. |
 | `--author TEXT` | `""` | Default author name for stories and Atom feed entries. |
 | `--base-url URL` | `"https://example.com/"` | Canonical base URL used for Atom `<id>` and `<link>` elements. |
-| `--drafts` | `false` | Include stories and chapters marked `published false`, with `[Draft]` badges. |
+| `--drafts` | `false` | Include stories and chapters marked `published #false`, with `[Draft]` badges. |
 
 #### Site Configuration (`site.kdl`)
 
@@ -77,29 +77,29 @@ title "My Fiction Archive"
 subtitle "Original fiction and fanworks."
 author "Alex Rivera"
 base-url "https://example.com/fic/"
-// stories "_stories"
-// include-drafts false
-// local-browsing true
-// hide-nsfw true
+// stories _stories
+// include-drafts #false
+// local-browsing #true
+// hide-nsfw #true
 // import-nsfw {
-//     ratings "Explicit" "Mature" "Not Rated"
+//     ratings Explicit Mature "Not Rated"
 //     warnings "Rape/Non-Con" "Underage Sex" "Graphic Depictions Of Violence"
-//     tags true
-//     chapters true
+//     tags #true
+//     chapters #true
 // }
-// font-serif "old-style"
-// font-sans "neogrotesque"
-// font-mono "mono-code"
-// css "site.css" mode="append"
+// font-serif old-style
+// font-sans neogrotesque
+// font-mono mono-code
+// css site.css mode=append
 ```
 
-Relative `stories` and `css` paths (aliases: `stories-dir`, `stories-directory`; `custom-css`, `stylesheet`) are resolved relative to the directory containing `site.kdl`. When `local-browsing` is `true` (the default), each HTML page includes a tiny script that rewrites relative directory links to `index.html` only when viewed over `file://`; set `local-browsing false` to omit it.
+Relative `stories` and `css` paths (aliases: `stories-dir`, `stories-directory`; `custom-css`, `stylesheet`) are resolved relative to the directory containing `site.kdl`. When `local-browsing` is `#true` (the default), each HTML page includes a tiny script that rewrites relative directory links to `index.html` only when viewed over `file://`; set `local-browsing #false` to omit it.
 
-**NSFW Display & Import Rules:** By default (`hide-nsfw true`, or `nsfw "hide"`), works, chapters, and `<nsfw>` sections marked NSFW still appear normally in archive listings (with an `NSFW` / `Contains NSFW` badge), while their content is placed behind an inline confirmation dialog offering to show it **once**, **permanently for that work/chapter**, or **permanently for the site** (persisted via cookies, with a footer `Re-hide NSFW` control to clear saved preferences). With JavaScript disabled (`<noscript>`), NSFW content is shown by default beneath a clear NSFW warning banner. Set `hide-nsfw false` (or `nsfw "show"`) to display all NSFW content normally without gating. On `ficgen import`, `import-nsfw` controls which AO3 ratings, archive warnings, additional tags, and chapter title/summary/start-note markers automatically add `nsfw true`; narrow any list, set a category or `import-nsfw false` to disable it, or specify custom tag keywords.
+**NSFW Display & Import Rules:** By default (`hide-nsfw #true`, or `nsfw hide`), works, chapters, and `<nsfw>` sections marked NSFW still appear normally in archive listings (with an `NSFW` / `Contains NSFW` badge), while their content is placed behind an inline confirmation dialog offering to show it **once**, **permanently for that work/chapter**, or **permanently for the site** (persisted via cookies, with a footer `Re-hide NSFW` control to clear saved preferences). With JavaScript disabled (`<noscript>`), NSFW content is shown by default beneath a clear NSFW warning banner. Set `hide-nsfw #false` (or `nsfw show`) to display all NSFW content normally without gating. On `ficgen import`, `import-nsfw` controls which AO3 ratings, archive warnings, additional tags, and chapter title/summary/start-note markers automatically add `nsfw #true`; narrow any list, set a category or `import-nsfw #false` to disable it, or specify custom tag keywords.
 
-**Fonts:** Set `font-serif`, `font-sans`, and `font-mono` (or group them in a `fonts { serif "..."; sans "..."; mono "..." }` block) to any built-in preset name—`system-ui`, `transitional`, `old-style`, `humanist`, `geometric-humanist`, `classical-humanist`, `neogrotesque`, `mono-slab-serif`, `mono-code`, `industrial`, `rounded-sans`, `slab-serif`, `antique`, `didone`, `handwritten`—or supply a custom CSS font stack (either as a single CSS string like `"'Literata', Georgia, serif"` or as multiple KDL string arguments like `font-serif "Literata" "Georgia"`). Custom stacks without an ultimate generic fallback automatically have `serif`, `sans-serif`, or `monospace` appended; placing a generic fallback keyword before another font fails the build with an error.
+**Fonts:** Set `font-serif`, `font-sans`, and `font-mono` (or group them in a `fonts { serif ...; sans ...; mono ... }` block) to any built-in preset name—`system-ui`, `transitional`, `old-style`, `humanist`, `geometric-humanist`, `classical-humanist`, `neogrotesque`, `mono-slab-serif`, `mono-code`, `industrial`, `rounded-sans`, `slab-serif`, `antique`, `didone`, `handwritten`—or supply a custom CSS font stack (either as a single CSS string like `"'Literata', Georgia, serif"` or as multiple KDL string arguments like `font-serif Literata Georgia`). Custom stacks without an ultimate generic fallback automatically have `serif`, `sans-serif`, or `monospace` appended; placing a generic fallback keyword before another font fails the build with an error.
 
-**Custom CSS:** Stylesheets use explicit CSS cascade layers declared via `@layer ficgen, site, work, chapter;`. Ficgen's built-in CSS lives in `@layer ficgen`. If a `site.css` file exists in the site root (next to `site.kdl` or `_stories/`), it is automatically wrapped in `@layer site` and appended to `style.css` (with any leading `@import` rules hoisted and scoped via `layer(site)`). Set `css "path/to/custom.css"` to use a different file, `css false` to ignore `site.css`, and `mode="replace"` (or `css-mode "replace"`) to replace `@layer ficgen` with your own stylesheet.
+**Custom CSS:** Stylesheets use explicit CSS cascade layers declared via `@layer ficgen, site, work, chapter;`. Ficgen's built-in CSS lives in `@layer ficgen`. If a `site.css` file exists in the site root (next to `site.kdl` or `_stories/`), it is automatically wrapped in `@layer site` and appended to `style.css` (with any leading `@import` rules hoisted and scoped via `layer(site)`). Set `css "path/to/custom.css"` to use a different file, `css #false` to ignore `site.css`, and `mode=replace` (or `css-mode replace`) to replace `@layer ficgen` with your own stylesheet.
 
 #### Generated Output
 
@@ -139,8 +139,8 @@ ficgen new "Quick Shot" --published --fandom "Original Work" --category "F/F" --
 | `--slug SLUG` | slugified from title | Explicit folder/URL slug (lowercase letters, digits, hyphens). |
 | `-m`, `--multi` | `false` | Create a multi-chapter layout (`story.kdl` + `ch1.md`) instead of `index.md`. |
 | `--chapters N` | `1` | Number of starter chapter files (`ch1.md`..`chN.md`); implies `--multi` when `> 1`. |
-| `--published` | `false` | Omit `published false` and stamp today's `date` (default starts stories as drafts). |
-| `--nsfw` | `false` | Mark the starter story with `nsfw true`. |
+| `--published` | `false` | Omit `published #false` and stamp today's `date` (default starts stories as drafts). |
+| `--nsfw` | `false` | Mark the starter story with `nsfw #true`. |
 | `--date DATE` | `""` | Explicit ISO-8601 `date` to include in starter metadata. |
 | `--fandom`, `--category`, `--relationship`, `--character`, `--tag` | `""` | Repeatable metadata tags to pre-populate. |
 | `--stories PATH` | `site.kdl` `stories`, or `./_stories` (or `../_stories`) | Stories directory where the new folder is created. |
@@ -165,7 +165,7 @@ ficgen import path/to/downloaded-work.epub --draft
 | `--slug SLUG` | slugified from title | Custom directory/URL slug (when importing a single work). |
 | `--stories PATH` | `site.kdl` `stories`, or `./_stories` (or `../_stories`) | Destination stories directory. |
 | `--config PATH` | `./site.kdl` (or `../site.kdl`) if present | Optional KDL site configuration file. |
-| `--draft` | `false` | Mark imported story/chapters as `published false`. |
+| `--draft` | `false` | Mark imported story/chapters as `published #false`. |
 | `--force` | `false` | Overwrite an existing `_stories/<slug>/` directory. |
 | `--cookie COOKIE` | `""` | Optional `Cookie` header for importing restricted/logged-in works. |
 
@@ -173,7 +173,7 @@ Import behavior:
 - Automatically wraps network fetches in `withCache(withRetry(...))` to respect `429 Retry-After` rate limits and transient `5xx` errors.
 - Converts work/chapter prose, summaries, and start/end notes from HTML into clean Markdown.
 - Writes single-chapter works to `index.md` and multi-chapter works to `story.kdl` + `ch1.md`, `ch2.md`, ..., pulling per-chapter publication dates from `/works/<id>/navigate` when available.
-- Automatically detects NSFW-indicating AO3 ratings (`Explicit`, `Mature`, `Not Rated`), archive warnings (`Rape/Non-Con`, `Underage Sex`, `Graphic Depictions Of Violence`), additional tags, and per-chapter NSFW markers in chapter titles/summaries/start notes, adding `nsfw true` accordingly (customizable via `import-nsfw` in `site.kdl`).
+- Automatically detects NSFW-indicating AO3 ratings (`Explicit`, `Mature`, `Not Rated`), archive warnings (`Rape/Non-Con`, `Underage Sex`, `Graphic Depictions Of Violence`), additional tags, and per-chapter NSFW markers in chapter titles/summaries/start notes, adding `nsfw #true` accordingly (customizable via `import-nsfw` in `site.kdl`).
 
 ### Stamping Dates & Implied Characters (`ficgen stamp`)
 
@@ -186,7 +186,7 @@ ficgen stamp --no-characters                    # stamp dates only (skip adding 
 ficgen stamp starlight-drift --date 2026-10-12  # stamp a specific story slug, directory, or file
 ficgen stamp _stories/midnight-rain/index.md --date 2026-08-03
 ficgen stamp --force --date 2026-10-12          # overwrite existing date entries
-ficgen stamp --drafts                           # also stamp files marked published false
+ficgen stamp --drafts                           # also stamp files marked published #false
 ```
 
 #### Stamp Behavior
@@ -194,7 +194,7 @@ ficgen stamp --drafts                           # also stamp files marked publis
 - **Targets:** With no positional arguments, scans every story folder in `--stories` (or `site.kdl`'s `stories` directory). Positional arguments accept story slugs (resolved inside the stories directory), directory paths, or individual `.md` / `.kdl` files.
 - **Single-doc vs. multi-chapter:** Stamps `date` into `index.md` for single-doc stories and into chapter files (`chN.md`) for multi-chapter stories (never stamping `date` into `story.kdl`, since story `Published` and `Updated` dates derive automatically from chapter dates).
 - **Implied characters (`--characters` / `--no-characters`):** Enabled by default; parses `relationships` tags split on `/`, `&`, `~`, and `vs`/`vs.` and adds any missing characters into `characters` in `index.md`, `story.kdl`, and chapter files (skipping characters already listed in `story.kdl` when stamping chapters). Pass `--no-characters` to stamp dates only.
-- **Idempotent & draft-safe:** Parses KDL with `kdl-py` (so `//` comments and `/-` slashdashed nodes are ignored), skips files that already have up-to-date dates and characters (unless `--force` is set for dates), fills `date null` / empty `characters ""` nodes in place, and skips `published false` files (unless `--drafts` is set).
+- **Idempotent & draft-safe:** Parses KDL with `kdl-py` (so `//` comments and `/-` slashdashed nodes are ignored), skips files that already have up-to-date dates and characters (unless `--force` is set for dates), fills `date #null` / empty `characters ""` nodes in place, and skips `published #false` files (unless `--drafts` is set).
 - **Formatting preservation:** Only modifies the KDL metadata block (or inserts one after `# Title` / at the top if absent), preserving prose, KDL comments, and line endings.
 
 ---
@@ -218,9 +218,9 @@ _stories/midnight-rain/
 ```metadata
 fandoms "Original Work"
 categories "F/F"
-characters "Elena" "Sora"
+characters Elena Sora
 relationships "Elena/Sora"
-tags "rain" "slice of life" "yearning"
+tags rain "slice of life" yearning
 date "2026-08-02"
 ```
 
@@ -241,7 +241,7 @@ A folder containing a whole-work KDL file (`story.kdl`) plus chapter Markdown fi
 _stories/starlight-drift/
 ├── story.kdl   # Whole-work title, shared metadata, optional work-level summary/notes
 ├── ch1.md      # Chapter 1 metadata, optional chapter notes, prose
-└── ch2.md      # Chapter 2 (can be marked published false while in progress)
+└── ch2.md      # Chapter 2 (can be marked published #false while in progress)
 ```
 
 **`story.kdl`:**
@@ -250,9 +250,9 @@ _stories/starlight-drift/
 title "Starlight Drift"
 fandoms "Original Work"
 categories "F/F"
-characters "Nadia" "Kira"
+characters Nadia Kira
 relationships "Nadia/Kira"
-tags "Sci-Fi" "Slow Burn" "Space Station"
+tags Sci-Fi "Slow Burn" "Space Station"
 // summary "Optional work-level summary in Markdown."
 // notes "Optional work-level top notes."
 // endnotes "Optional work-level endnotes."
@@ -283,22 +283,22 @@ Notes on multi-chapter stories:
 
 ### KDL Metadata Reference
 
-All metadata uses KDL syntax parsed with `kdl-py`. Node names are matched case-insensitively with spaces/underscores normalized to hyphens (so `planned-chapters`, `planned_chapters`, and `"Planned Chapters"` all match).
+All metadata uses KDL 2 syntax parsed with `kdl-py` (KDL 1 is also accepted for backwards compatibility). Node names are matched case-insensitively with spaces/underscores normalized to hyphens (so `planned-chapters`, `planned_chapters`, and `"Planned Chapters"` all match).
 
 List fields accept multiple positional arguments, repeated nodes, or child blocks:
 
 ```kdl
 // Positional arguments
-tags "Slow Burn" "Space Station"
+tags Sci-Fi "Slow Burn" "Space Station"
 
 // Repeated nodes
+tag Sci-Fi
 tag "Slow Burn"
-tag "Space Station"
 
 // Child block
 tags {
+    - Sci-Fi
     - "Slow Burn"
-    - "Space Station"
 }
 ```
 
@@ -307,7 +307,7 @@ tags {
 | `title` | *(or leading `# Heading`)* | string | Overrides `# Heading` (or humanized folder slug). Required in `story.kdl` if different from slug. |
 | `author` | — | string (default: `site.kdl` `author`) | Per-story author override. |
 | `fandoms` | `fandom` | list of strings | Fandom tags (indexed under `browse/fandoms/`). |
-| `categories` | `relationship-categories`, `category` | list of strings | e.g. `"F/F"`, `"M/M"`, `"F/M"`, `"Gen"`, `"Multi"`, `"Other"` (`browse/categories/`). |
+| `categories` | `relationship-categories`, `category` | list of strings | e.g. `"F/F"`, `"M/M"`, `"F/M"`, `Gen`, `Multi`, `Other` (`browse/categories/`). |
 | `relationships` | `relationship`, `ships` | list of strings | Ship tags (`browse/relationships/`). Tags split on `/`, `&`, `~`, or `vs`/`vs.` (e.g. `"A/B"`, `"A & B"`, `"A~B"`, `"A vs B"`, `"A/B/C"`) automatically imply `characters` tags for each character. |
 | `characters` | `character` | list of strings | Character tags (`browse/characters/`). |
 | `tags` | `tag`, `additional-tags` | list of strings | Freeform tags (`browse/tags/`). |
@@ -318,9 +318,9 @@ tags {
 | `endnotes` | *(or `<endnotes>`)* | Markdown string | Work-level or chapter-level end notes. |
 | `date` | `published-date` | `"YYYY-MM-DD"`, `(date)"YYYY-MM-DD"`, or `(date-time)"..."` | Publication date. Multi-chapter stories default to the earliest explicit chapter `date`. Falls back to file `mtime` for Atom feeds only (HTML hides dates unless explicitly set). |
 | `updated` | `updated-date` | ISO-8601 string or `(date)` / `(date-time)` | Last updated date. Defaults to `date` for one-shots, or latest chapter `date` for multi-chapter works. Shown in HTML only when different from `Published`. |
-| `published` | — | boolean (`true` / `false`, default `true`) | Set `false` to mark a story or chapter as a draft. |
-| `nsfw` | — | boolean (`true` / `false`, default `false`) or reason string | Mark a whole work (`index.md`/`story.kdl`) or single chapter (`chN.md`) as NSFW, optionally with a reason (e.g. `nsfw "Graphic violence"` or `nsfw true reason="..."`). |
-| `complete` | `status` | boolean (`true` / `false`) or `"Complete"` / `"In Progress"` | Defaults to `true` for one-shots and `false` for multi-chapter stories. |
+| `published` | — | boolean (`#true` / `#false`, default `#true`) | Set `#false` to mark a story or chapter as a draft. |
+| `nsfw` | — | boolean (`#true` / `#false`, default `#false`) or reason string | Mark a whole work (`index.md`/`story.kdl`) or single chapter (`chN.md`) as NSFW, optionally with a reason (e.g. `nsfw "Graphic violence"` or `nsfw #true reason="Graphic violence"`). |
+| `complete` | `status` | boolean (`#true` / `#false`) or `Complete` / `"In Progress"` | Defaults to `#true` for one-shots and `#false` for multi-chapter stories. |
 | `planned-chapters` | `total-chapters` | integer ≥ 1 | Sets the denominator in chapter counts (e.g. `2/5` instead of `2/?`). |
 | `chapter` | — | integer ≥ 1 | Explicit chapter number for chapter files (inferred from `chN.md` if omitted). |
 

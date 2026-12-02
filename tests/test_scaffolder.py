@@ -10,9 +10,9 @@ import pytest
 
 from ficgen.cli import buildConfigFromArgs, main
 from ficgen.generator import generateSite
-from ficgen.kdlMeta import StoryParseError
+from ficgen.kdlMeta import StoryParseError, isKdl2Document
 from ficgen.models import SiteConfig
-from ficgen.parser import loadArchive
+from ficgen.parser import findMetadataFences, loadArchive, normalizeLineEndings
 from ficgen.scaffolder import InitOptions, initSite, initStory
 
 
@@ -36,8 +36,10 @@ def test_init_single_doc_story_defaults_to_draft_and_builds_cleanly(tmp_path: Pa
     text = (result.storyDir / "index.md").read_text(encoding="utf-8")
     assert '# Midnight "Rain"' in text
     assert 'fandoms "Fandom One"' in text
-    assert 'tags "fluff" "rain"' in text
-    assert "published false" in text
+    assert "tags fluff rain" in text
+    assert "published #false" in text
+    _, metaBlocks = findMetadataFences(normalizeLineEndings(text))
+    assert metaBlocks and all(isKdl2Document(block.body) for block in metaBlocks)
 
     # Excluded by default, loads and builds cleanly with includeDrafts=True.
     pubArchive = loadArchive(SiteConfig(storiesDir=storiesDir, outputDir=tmp_path / "out-pub"))
@@ -150,7 +152,7 @@ def test_cli_new(tmp_path: Path) -> None:
     assert (storiesDir / "custom-multi" / "ch1.md").is_file()
 
     assert main(["new", "Spicy Draft", "--nsfw", "--stories", str(storiesDir)]) == 0
-    assert "nsfw true" in (storiesDir / "spicy-draft" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (storiesDir / "spicy-draft" / "index.md").read_text(encoding="utf-8")
 
     # Duplicate returns exit code 1.
     assert main(["new", "CLI One Shot", "--stories", str(storiesDir)]) == 1
@@ -194,17 +196,17 @@ def test_cli_init_scaffolds_empty_folder_and_builds_cleanly(
     assert "Lorem ipsum" in ch1Md.read_text(encoding="utf-8")
     assert "<nsfw>" in nsfwCh1Md.read_text(encoding="utf-8")
     assert '<nsfw reason="' in nsfwCh1Md.read_text(encoding="utf-8")
-    assert "nsfw true" in nsfwCh2Md.read_text(encoding="utf-8")
+    assert "nsfw #true" in nsfwCh2Md.read_text(encoding="utf-8")
     siteKdlText = (archiveDir / "site.kdl").read_text(encoding="utf-8")
-    assert "// include-drafts false" in siteKdlText
-    assert "// local-browsing true" in siteKdlText
-    assert "// hide-nsfw true" in siteKdlText
+    assert "// include-drafts #false" in siteKdlText
+    assert "// local-browsing #true" in siteKdlText
+    assert "// hide-nsfw #true" in siteKdlText
     assert "// import-nsfw {" in siteKdlText
-    assert '// stories "_stories"' in siteKdlText
-    assert '// font-serif "old-style"' in siteKdlText
-    assert '// font-sans "neogrotesque"' in siteKdlText
-    assert '// font-mono "mono-code"' in siteKdlText
-    assert '// css "site.css" mode="append"' in siteKdlText
+    assert "// stories _stories" in siteKdlText
+    assert "// font-serif old-style" in siteKdlText
+    assert "// font-sans neogrotesque" in siteKdlText
+    assert "// font-mono mono-code" in siteKdlText
+    assert "// css site.css mode=append" in siteKdlText
     assert "// planned-chapters" in storyKdl.read_text(encoding="utf-8")
 
     # Running `ficgen build` right away succeeds with zero warnings and generates all example stories.
@@ -265,7 +267,16 @@ def test_init_site_commented_metadata_is_valid_when_uncommented(
     commentRe = re.compile(r"(?m)^// ")
     for createdPath in result.createdFiles:
         raw = createdPath.read_text(encoding="utf-8")
-        createdPath.write_text(commentRe.sub("", raw), encoding="utf-8")
+        uncommented = commentRe.sub("", raw)
+        for text in (raw, uncommented):
+            if createdPath.suffix == ".kdl":
+                assert isKdl2Document(text), f"{createdPath} is not valid KDL 2"
+            else:
+                _, metaBlocks = findMetadataFences(normalizeLineEndings(text))
+                assert metaBlocks and all(
+                    isKdl2Document(block.body) for block in metaBlocks
+                ), f"{createdPath} metadata block is not valid KDL 2"
+        createdPath.write_text(uncommented, encoding="utf-8")
     (archiveDir / "site.css").write_text(":root { --accent: rebeccapurple; }\n", encoding="utf-8")
 
     monkeypatch.chdir(archiveDir)

@@ -3,14 +3,14 @@
 ```metadata
 chapter 1
 date "2026-11-26"
-// nsfw false
+// nsfw #false
 // title "Inline NSFW Sections"
-// published false
+// published #false
 // summary "Optional chapter summary (or use a <summary> block)."
 // notes "Optional chapter top notes (or use a <notes> block)."
 // endnotes "Optional chapter end notes (or use an <endnotes> block)."
 // fandoms "Chapter-Specific Fandom"
-// categories "Gen"
+// categories Gen
 // characters "Extra Character"
 // relationships "Extra Character/Another Character"
 // tags "Chapter-Specific Tag"

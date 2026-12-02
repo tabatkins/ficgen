@@ -14,6 +14,8 @@ from . import t
 _KEY_SEP_RE: t.Final[re.Pattern[str]] = re.compile(r"[\s_]+")
 _TRUTHY_STRINGS: t.Final[frozenset[str]] = frozenset({"true", "yes", "complete", "completed"})
 _FALSY_STRINGS: t.Final[frozenset[str]] = frozenset({"false", "no", "incomplete", "wip", "in progress"})
+_KDL2_PARSE_CONFIG: t.Final[kdl.ParseConfig] = kdl.ParseConfig(version=2)
+_KDL1_QUOTED_PRINT_CONFIG: t.Final[kdl.PrintConfig] = kdl.PrintConfig(respectStringType=True)
 
 
 class StoryParseError(ValueError):
@@ -61,8 +63,21 @@ def parseIsoDateTime(raw: str, errorMessage: str) -> dt.datetime:
     return parsed.astimezone(dt.UTC)
 
 
-def formatKdlString(value: str) -> str:
+def isKdl2Document(text: str) -> bool:
+    """Return True if text parses cleanly as KDL 2.0 (without falling back to KDL 1.0)."""
+    if not text.strip():
+        return True
+    try:
+        kdl.parse(text, _KDL2_PARSE_CONFIG)
+    except kdl.ParseError:
+        return False
+    return True
+
+
+def formatKdlString(value: str, *, quoted: bool = False) -> str:
     """Serialize a Python string as a properly escaped KDL string literal."""
+    if quoted:
+        return kdl.String(value).print(_KDL1_QUOTED_PRINT_CONFIG)
     return kdl.String(value).print()
 
 
@@ -71,12 +86,13 @@ def formatKdlListLine(
     values: t.Sequence[str],
     *,
     emitEmpty: bool = False,
+    quoted: bool = False,
 ) -> str | None:
     """Format a KDL list metadata line, optionally emitting an empty-string placeholder."""
     cleaned = [val.strip() for val in values if val.strip()]
     if not cleaned:
         return f'{nodeName} ""' if emitEmpty else None
-    args = " ".join(formatKdlString(val) for val in cleaned)
+    args = " ".join(formatKdlString(val, quoted=quoted) for val in cleaned)
     return f"{nodeName} {args}"
 
 

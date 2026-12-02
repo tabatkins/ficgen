@@ -14,9 +14,10 @@ import pytest
 from ficgen.cli import main, mergeCookieHeader
 from ficgen.generator import generateSite
 from ficgen.importer import htmlToMarkdown
+from ficgen.kdlMeta import isKdl2Document
 from ficgen.markdownExt import MarkdownRenderer
 from ficgen.models import SiteConfig
-from ficgen.parser import loadArchive
+from ficgen.parser import findMetadataFences, loadArchive, normalizeLineEndings
 
 _WORK_SINGLE_HTML = """<!DOCTYPE html>
 <html><body>
@@ -202,8 +203,10 @@ def test_import_single_doc_from_superlove_and_build(tmp_path: Path) -> None:
     assert indexMd.is_file()
     raw = indexMd.read_text(encoding="utf-8")
     assert "# and she burned the sky" in raw
-    assert 'fandoms "Batgirl" "Teen Titans"' in raw
+    assert 'fandoms Batgirl "Teen Titans"' in raw
     assert 'date "2025-08-23"' in raw
+    _, metaBlocks = findMetadataFences(normalizeLineEndings(raw))
+    assert metaBlocks and all(isKdl2Document(block.body) for block in metaBlocks)
     assert "<summary>" in raw
     assert "<notes>" in raw
     assert "<endnotes>" in raw
@@ -268,7 +271,10 @@ def test_import_local_epub_and_error_cases(tmp_path: Path) -> None:
 
     assert main(["import", str(epubPath), "--stories", str(storiesDir), "--draft"]) == 0
     assert (storiesDir / "epub-story" / "index.md").is_file()
-    assert "published false" in (storiesDir / "epub-story" / "index.md").read_text(encoding="utf-8")
+    epubMd = (storiesDir / "epub-story" / "index.md").read_text(encoding="utf-8")
+    assert "published #false" in epubMd
+    _, epubMetaBlocks = findMetadataFences(normalizeLineEndings(epubMd))
+    assert epubMetaBlocks and all(isKdl2Document(block.body) for block in epubMetaBlocks)
 
     # Refuses overwrite without --force, succeeds with --force.
     assert main(["import", str(epubPath), "--stories", str(storiesDir)]) == 1
@@ -486,17 +492,18 @@ def test_import_nsfw_detection_defaults_and_site_kdl_customization(
         ao3fetch.resetFetcher()
         ao3fetch.resetArchiveBaseUrl()
 
-    assert "nsfw true" in (defaultStories / "explicit-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" in (defaultStories / "mature-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" in (defaultStories / "unrated-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" in (defaultStories / "violent-teen-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" in (defaultStories / "tagged-smut" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" not in (defaultStories / "negated-tag" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (defaultStories / "explicit-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (defaultStories / "mature-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (defaultStories / "unrated-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (defaultStories / "violent-teen-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (defaultStories / "tagged-smut" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (defaultStories / "negated-tag" / "index.md").read_text(encoding="utf-8")
 
     # Multi-chapter SFW work only marks chapter 2 (not story.kdl and not chapter 1 with "No NSFW").
-    assert "nsfw true" not in (defaultStories / "mixed-chapters" / "story.kdl").read_text(encoding="utf-8")
-    assert "nsfw true" not in (defaultStories / "mixed-chapters" / "ch1.md").read_text(encoding="utf-8")
-    assert "nsfw true" in (defaultStories / "mixed-chapters" / "ch2.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (defaultStories / "mixed-chapters" / "story.kdl").read_text(encoding="utf-8")
+    assert isKdl2Document((defaultStories / "mixed-chapters" / "story.kdl").read_text(encoding="utf-8"))
+    assert "nsfw #true" not in (defaultStories / "mixed-chapters" / "ch1.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (defaultStories / "mixed-chapters" / "ch2.md").read_text(encoding="utf-8")
 
     # Narrow `import-nsfw` in site.kdl: only Explicit ratings trigger NSFW.
     customSite = tmp_path / "custom"
@@ -506,10 +513,10 @@ def test_import_nsfw_detection_defaults_and_site_kdl_customization(
         textwrap.dedent(
             """\
             import-nsfw {
-                ratings "Explicit"
-                warnings false
-                tags false
-                chapters false
+                ratings Explicit
+                warnings #false
+                tags #false
+                chapters #false
             }
             """,
         ),
@@ -524,22 +531,22 @@ def test_import_nsfw_detection_defaults_and_site_kdl_customization(
         ao3fetch.resetFetcher()
         ao3fetch.resetArchiveBaseUrl()
 
-    assert "nsfw true" in (customStories / "explicit-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" not in (customStories / "mature-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" not in (customStories / "unrated-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" not in (customStories / "violent-teen-work" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" not in (customStories / "tagged-smut" / "index.md").read_text(encoding="utf-8")
-    assert "nsfw true" not in (customStories / "mixed-chapters" / "ch2.md").read_text(encoding="utf-8")
+    assert "nsfw #true" in (customStories / "explicit-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (customStories / "mature-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (customStories / "unrated-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (customStories / "violent-teen-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (customStories / "tagged-smut" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (customStories / "mixed-chapters" / "ch2.md").read_text(encoding="utf-8")
 
-    # `import-nsfw false` disables all automatic NSFW marking.
-    cfgPath.write_text("import-nsfw false\n", encoding="utf-8")
+    # `import-nsfw #false` disables all automatic NSFW marking.
+    cfgPath.write_text("import-nsfw #false\n", encoding="utf-8")
     ao3fetch.setFetcher(_makeRouteFetcher(routes))
     try:
         assert main(["import", "101", "--stories", str(customStories), "--config", str(cfgPath), "--force"]) == 0
     finally:
         ao3fetch.resetFetcher()
         ao3fetch.resetArchiveBaseUrl()
-    assert "nsfw true" not in (customStories / "explicit-work" / "index.md").read_text(encoding="utf-8")
+    assert "nsfw #true" not in (customStories / "explicit-work" / "index.md").read_text(encoding="utf-8")
 
     # Invalid rating name in import-nsfw fails cleanly.
     cfgPath.write_text('import-nsfw {\n    ratings "Bogus Rating"\n}\n', encoding="utf-8")

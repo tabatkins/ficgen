@@ -95,7 +95,7 @@ def _buildArgParser(defaultStories: Path, defaultOutput: Path) -> argparse.Argum
         "--drafts",
         action="store_true",
         default=False,
-        help="Include unpublished (published false) stories and chapters.",
+        help="Include unpublished (published #false) stories and chapters.",
     )
     return parser
 
@@ -139,7 +139,7 @@ def _stampArgParser() -> argparse.ArgumentParser:
         "--drafts",
         action="store_true",
         default=False,
-        help="Also stamp files marked published false.",
+        help="Also stamp files marked published #false.",
     )
     parser.add_argument(
         "-n",
@@ -198,13 +198,13 @@ def _newArgParser() -> argparse.ArgumentParser:
         "--published",
         action="store_true",
         default=False,
-        help="Mark starter file(s) as published (default creates them as `published false` drafts).",
+        help="Mark starter file(s) as published (default creates them as `published #false` drafts).",
     )
     parser.add_argument(
         "--nsfw",
         action="store_true",
         default=False,
-        help="Mark the new story as NSFW (`nsfw true`).",
+        help="Mark the new story as NSFW (`nsfw #true`).",
     )
     parser.add_argument(
         "--date",
@@ -256,7 +256,7 @@ def _importArgParser() -> argparse.ArgumentParser:
         "--draft",
         action="store_true",
         default=False,
-        help="Mark imported story/chapters as `published false`.",
+        help="Mark imported story/chapters as `published #false`.",
     )
     parser.add_argument(
         "--force",
